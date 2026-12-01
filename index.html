@@ -34,8 +34,24 @@
 
 <section id="services" class="w"><div class="eyebrow rv">Services</div><h2 class="t rv">What I can help you with</h2><div class="grid3" id="svc"></div></section>
 <section id="skills" class="w"><div class="eyebrow rv">Skills</div><h2 class="t rv">Tools I work with</h2><div class="grid3" id="skl"></div></section>
-<section id="projects" class="w"><div class="phead"><div class="rv"><div class="eyebrow">Featured projects</div><h2 class="t ptitle">Some things I've made</h2></div><div class="pcount rv" id="pcount" hidden></div></div><div class="filters" id="filters"></div><div class="projects" id="projectGrid"></div></section>
+<section id="projects" class="w">
+  <div class="phead">
+    <div class="rv">
+      <div class="eyebrow">Featured projects</div>
+      <h2 class="t ptitle">Some things I've made</h2>
+    </div>
+    <div class="pcount rv" id="pcount" hidden></div>
+  </div>
 
+  <div class="video-accordion" id="projectAccordion"></div>
+
+</section>
+
+<!-- Project Video Modal -->
+<div class="video-modal" id="videoModal">
+  <button class="close-modal" id="closeModal">&times;</button>
+  <video id="modalVideo" controls autoplay playsinline></video>
+</div>
 <section id="contact" class="w"><div class="eyebrow rv">Let's work together</div><h2 class="t rv">Get in touch</h2>
 <div class="contact"><div class="cd rv"><p>Have a project or collaboration in mind? Send me a message and I will reply as soon as possible.</p><div id="cInfo"></div><div class="icons" id="contactLinks" style="margin-top:22px"></div></div>
 <form class="cd cform rv" id="cform" style="padding:26px;--d:.1s"><input id="fn" placeholder="Your name" required><input id="fe" type="email" placeholder="Your email" required><textarea id="fm" placeholder="Your message" required></textarea><button class="btn" style="justify-self:start">Send message <i class="fa-regular fa-paper-plane"></i></button></form></div></section>
