@@ -1,548 +1,189 @@
-const $ = selector => document.querySelector(selector);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const msg = (s, t) => $(s).textContent = t || "";
+const BUCKET = "media", KEYS = ["name", "tagline", "intro", "bio", "email", "role", "location", "avail", "stats", "services", "skills"];
+let sb, items = [], editId = null;
 
-const esc = value =>
-  String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[char]));
-
-const msg = (selector, text) => {
-  const element = $(selector);
-  if (element) element.textContent = text || "";
-};
-
-const BUCKET = "media";
-
-const KEYS = [
-  "name", "tagline", "intro", "bio", "email",
-  "role", "location", "avail", "stats",
-  "services", "skills"
-];
-
-let sb = null;
-let items = [];
-let editId = null;
-let busy = false;
-
-// ===============================
-// INITIALIZATION
-// ===============================
-
-function show(isLoggedIn) {
-  $("#login").hidden = isLoggedIn;
-  $("#panel").hidden = !isLoggedIn;
-  $("#logout").hidden = !isLoggedIn;
-
-  if (isLoggedIn) {
-    loadSettings();
-    loadProjects();
-  }
+function show(on) {
+  $("#login").hidden = on; $("#panel").hidden = !on; $("#logout").hidden = !on;
+  if (on) { loadSettings(); loadProjects(); tab(location.hash.slice(1)); }
 }
-
 async function init() {
-  try {
-    if (!window.CFG || !CFG.ok) {
-      msg("#loginMsg", "Check Supabase URL and key in js/config.js");
-      return;
-    }
-
-    if (!window.supabase?.createClient) {
-      msg("#loginMsg", "Supabase library could not load.");
-      return;
-    }
-
-    sb = window.supabase.createClient(CFG.url, CFG.key);
-
-    const { data, error } = await sb.auth.getSession();
-
-    if (error) throw error;
-
-    show(!!data.session);
-
-    sb.auth.onAuthStateChange((event, session) => {
-      show(!!session);
-    });
-
-  } catch (error) {
-    console.error("Initialization error:", error);
-    msg("#loginMsg", error.message);
-  }
+  if (!CFG.ok) { msg("#loginMsg", "Add your Supabase URL and key in js/config.js first."); return; }
+  sb = supabase.createClient(CFG.url, CFG.key);
+  const { data: { session } } = await sb.auth.getSession();
+  show(!!session);
 }
-
-// ===============================
-// LOGIN / LOGOUT
-// ===============================
-
-$("#loginForm").onsubmit = async event => {
-  event.preventDefault();
-
-  if (!sb) return;
-
-  msg("#loginMsg", "Logging in...");
-
-  try {
-    const { error } = await sb.auth.signInWithPassword({
-      email: $("#em").value.trim(),
-      password: $("#pw").value
-    });
-
-    if (error) throw error;
-
-    msg("#loginMsg", "Login successful!");
-
-  } catch (error) {
-    msg("#loginMsg", error.message);
-  }
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault(); if (!sb) return;
+  const { error } = await sb.auth.signInWithPassword({ email: $("#em").value, password: $("#pw").value });
+  error ? msg("#loginMsg", error.message) : show(true);
 };
-
-$("#logout").onclick = async () => {
-  if (!sb) return;
-
-  const { error } = await sb.auth.signOut();
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  show(false);
-};
-
-// ===============================
-// WEBSITE SETTINGS
-// ===============================
+$("#logout").onclick = async () => { await sb.auth.signOut(); show(false); };
 
 function addRow(label = "", url = "") {
-  const div = document.createElement("div");
-
-  div.className = "row lrow";
-
-  div.innerHTML = `
-    <input class="ll"
-      style="flex:1"
-      placeholder="Label (Facebook)"
-      value="${esc(label)}">
-
-    <input class="lu"
-      style="flex:2"
-      placeholder="https://..."
-      value="${esc(url)}">
-
-    <button type="button" class="del">✕</button>
-  `;
-
-  $("#linkList").append(div);
+  const d = document.createElement("div"); d.className = "row lrow";
+  d.innerHTML = `<input class="ll" style="flex:1" placeholder="Label (Facebook)" value="${esc(label)}"><input class="lu" style="flex:2" placeholder="https://..." value="${esc(url)}"><button type="button" class="del">✕</button>`;
+  $("#linkList").append(d);
 }
-
 $("#addLink").onclick = () => addRow();
-
-$("#linkList").onclick = event => {
-  if (event.target.classList.contains("del")) {
-    event.target.closest(".lrow").remove();
-  }
-};
-
+$("#linkList").onclick = e => { if (e.target.classList.contains("del")) e.target.closest(".lrow").remove(); };
 async function loadSettings() {
-  try {
-    const { data, error } = await sb
-      .from("settings")
-      .select("*");
-
-    if (error) throw error;
-
-    const settings = Object.fromEntries(
-      (data || []).map(row => [row.key, row.value])
-    );
-
-    KEYS.forEach(key => {
-      const element = $("#s_" + key);
-
-      if (element) {
-        element.value = settings[key] || "";
-      }
-    });
-
-    let links = [];
-
-    try {
-      links = JSON.parse(settings.links || "[]");
-    } catch (error) {
-      console.warn("Invalid links JSON:", error);
-    }
-
-    if (!links.length && settings.links === undefined) {
-      [
-        ["Instagram", settings.instagram],
-        ["Behance", settings.behance]
-      ].forEach(([label, url]) => {
-        if (url) links.push({ label, url });
-      });
-    }
-
-    $("#linkList").innerHTML = "";
-
-    links.forEach(link => {
-      addRow(link.label, link.url);
-    });
-
-  } catch (error) {
-    console.error("Settings loading error:", error);
-    msg("#sMsg", error.message);
-  }
+  const { data } = await sb.from("settings").select("*");
+  const set = Object.fromEntries((data || []).map(r => [r.key, r.value]));
+  bgLoad(set.bg);
+  KEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = set[k] || ""; });
+  let L = []; try { L = JSON.parse(set.links || "[]"); } catch (e) {}
+  if (!L.length && set.links === undefined) [["Instagram", set.instagram], ["Behance", set.behance]].forEach(([l, u]) => u && L.push({ label: l, url: u }));
+  $("#linkList").innerHTML = ""; L.forEach(x => addRow(x.label, x.url));
 }
-
-$("#saveS").onclick = async event => {
-  event.preventDefault();
-
-  const button = $("#saveS");
-  button.disabled = true;
-
-  try {
-    const rows = KEYS.map(key => ({
-      key,
-      value: $("#s_" + key).value.trim()
-    }));
-
-    const links = [
-      ...document.querySelectorAll(".lrow")
-    ].map(row => ({
-      label: row.querySelector(".ll").value.trim(),
-      url: row.querySelector(".lu").value.trim()
-    })).filter(link => link.label && link.url);
-
-    rows.push({
-      key: "links",
-      value: JSON.stringify(links)
-    });
-
-    const { error } = await sb
-      .from("settings")
-      .upsert(rows, { onConflict: "key" });
-
-    if (error) throw error;
-
-    msg("#sMsg", "Website content saved ✓");
-
-  } catch (error) {
-    console.error("Settings save error:", error);
-    msg("#sMsg", error.message);
-  }
-
-  button.disabled = false;
+$("#saveS").onclick = async () => {
+  const rows = KEYS.map(k => ({ key: k, value: $("#s_" + k).value.trim() }));
+  const links = [...document.querySelectorAll(".lrow")].map(r => ({ label: r.querySelector(".ll").value.trim(), url: r.querySelector(".lu").value.trim() })).filter(x => x.label && x.url);
+  rows.push({ key: "links", value: JSON.stringify(links) });
+  const { error } = await sb.from("settings").upsert(rows);
+  msg("#sMsg", error ? error.message : "Saved ✓");
 };
-
-// ===============================
-// LOAD ALL PROJECTS
-// ===============================
 
 async function loadProjects() {
-  const list = $("#list");
-
-  list.innerHTML = "<p>Loading projects...</p>";
-
-  try {
-    const { data, error } = await sb
-      .from("projects")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    items = data || [];
-
-    if (!items.length) {
-      list.innerHTML = "<p>No projects found in database.</p>";
-      return;
-    }
-
-    list.innerHTML = items.map(project => `
-      <div class="row">
-        <div class="l">
-
-          ${
-            project.media_type === "video"
-              ? `<video src="${esc(project.media_url)}"
-                   muted playsinline controls></video>`
-
-              : project.media_url
-                ? `<img src="${esc(project.media_url)}"
-                     alt="${esc(project.title)}">`
-
-                : ""
-          }
-
-          <span>
-            <b>${esc(project.title)}</b><br>
-            <small>${esc(project.category)}</small>
-          </span>
-
-        </div>
-
-        <span>
-          <button type="button"
-            data-e="${esc(project.id)}">Edit</button>
-
-          <button type="button"
-            class="del"
-            data-d="${esc(project.id)}">Delete</button>
-        </span>
-      </div>
-    `).join("");
-
-    msg("#pMsg", `${items.length} projects loaded ✓`);
-
-  } catch (error) {
-    console.error("Project loading error:", error);
-
-    list.innerHTML = `
-      <p style="color:#ff7777">
-        Failed to load projects: ${esc(error.message)}
-      </p>
-    `;
-  }
+  const { data } = await sb.from("projects").select("*").order("created_at", { ascending: false });
+  items = data || [];
+  $("#list").innerHTML = items.map(p => `<div class="row"><div class="l">${
+    p.media_type === "video" ? `<video src="${esc(p.media_url)}" muted></video>` : p.media_url ? `<img src="${esc(p.media_url)}" alt="">` : ""
+  }<span><b>${esc(p.title)}</b><br><small>${esc(p.category)}</small></span></div><span><button data-e="${p.id}">Edit</button><button class="del" data-d="${p.id}">Delete</button></span></div>`).join("") || "<p>No projects yet.</p>";
 }
-
-// ===============================
-// RESET PROJECT FORM
-// ===============================
-
-function reset() {
-  editId = null;
-
-  $("#pForm").reset();
-
-  $("#pTitle").textContent = "Add Project";
-  $("#pSave").textContent = "Save project";
-  $("#pReset").hidden = true;
-
-  msg("#pMsg", "");
-}
-
-$("#pReset").onclick = reset;
-
-// ===============================
-// ADD / EDIT PROJECT
-// ===============================
-
-$("#pForm").onsubmit = async event => {
-  event.preventDefault();
-
-  if (busy) return;
-
-  busy = true;
-
-  const button = $("#pSave");
-
-  button.disabled = true;
-
-  msg("#pMsg", "Saving project...");
-
-  try {
-    const record = {
-      title: $("#title").value.trim(),
-      category: $("#category").value.trim() || "General",
-      client: $("#client").value.trim(),
-      description: $("#desc").value.trim(),
-      url: $("#purl").value.trim()
-    };
-
-    const file = $("#file").files[0];
-
-    // Preserve old media when editing without a new file.
-    const oldProject = editId
-      ? items.find(project => String(project.id) === String(editId))
-      : null;
-
-    if (oldProject) {
-      record.media_url = oldProject.media_url;
-      record.media_type = oldProject.media_type;
-    }
-
-    let uploadedPath = null;
-
-    if (file) {
-      const path =
-        Date.now() + "-" +
-        file.name.replace(/[^\w.-]/g, "_");
-
-      const { error: uploadError } = await sb
-        .storage
-        .from(BUCKET)
-        .upload(path, file, {
-          cacheControl: "31536000",
-          upsert: false
-        });
-
-      if (uploadError) throw uploadError;
-
-      uploadedPath = path;
-
-      record.media_url = sb
-        .storage
-        .from(BUCKET)
-        .getPublicUrl(path)
-        .data.publicUrl;
-
-      record.media_type = file.type.startsWith("video")
-        ? "video"
-        : "image";
-    }
-
-    let result;
-
-    if (editId) {
-      result = await sb
-        .from("projects")
-        .update(record)
-        .eq("id", editId)
-        .select();
-    } else {
-      result = await sb
-        .from("projects")
-        .insert(record)
-        .select();
-    }
-
-    if (result.error) {
-      // Avoid leaving an unused uploaded file.
-      if (uploadedPath) {
-        await sb.storage.from(BUCKET).remove([uploadedPath]);
-      }
-
-      throw result.error;
-    }
-
-    // Remove old media only after successful database update.
-    if (file && oldProject?.media_url) {
-      await rmFile(oldProject.media_url);
-    }
-
-    reset();
-
-    await loadProjects();
-
-    msg("#pMsg", "Project saved successfully ✓");
-
-  } catch (error) {
-    console.error("Project save error:", error);
-    msg("#pMsg", error.message);
-
-  } finally {
-    busy = false;
-    button.disabled = false;
-  }
-};
-
-// ===============================
-// EDIT PROJECT
-// ===============================
-
-$("#list").onclick = async event => {
-  const editButton = event.target.closest("[data-e]");
-  const deleteButton = event.target.closest("[data-d]");
-
-  if (editButton) {
-    const project = items.find(
-      item => String(item.id) === editButton.dataset.e
-    );
-
-    if (!project) return;
-
-    editId = project.id;
-
-    $("#title").value = project.title || "";
-    $("#category").value = project.category || "";
-    $("#client").value = project.client || "";
-    $("#desc").value = project.description || "";
-    $("#purl").value = project.url || "";
-
-    $("#pTitle").textContent = "Edit Project";
-    $("#pSave").textContent = "Update project";
-    $("#pReset").hidden = false;
-
-    scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-  }
-
-  // =============================
-  // DELETE PROJECT
-  // =============================
-
-  if (deleteButton) {
-    const id = deleteButton.dataset.d;
-
-    if (!confirm(
-      "Are you sure you want to delete this project?"
-    )) return;
-
-    try {
-      const project = items.find(
-        item => String(item.id) === id
-      );
-
-      if (!project) return;
-
-      const { error } = await sb
-        .from("projects")
-        .delete()
-        .eq("id", id);
-
-      if (error) throw error;
-
-      // Remove media only after database deletion succeeds.
-      if (project.media_url) {
-        await rmFile(project.media_url);
-      }
-
-      await loadProjects();
-
-      msg("#pMsg", "Project deleted successfully.");
-
-    } catch (error) {
-      console.error("Project delete error:", error);
-      msg("#pMsg", error.message);
-    }
-  }
-};
-
-// ===============================
-// REMOVE STORAGE FILE
-// ===============================
-
 async function rmFile(url) {
-  if (!url) return;
-
-  try {
-    const marker = "/" + BUCKET + "/";
-    const index = url.indexOf(marker);
-
-    if (index === -1) return;
-
-    const path = decodeURIComponent(
-      url.substring(index + marker.length)
-    );
-
-    const { error } = await sb
-      .storage
-      .from(BUCKET)
-      .remove([path]);
-
-    if (error) {
-      console.warn("Storage cleanup failed:", error.message);
-    }
-
-  } catch (error) {
-    console.warn("Storage cleanup error:", error);
-  }
+  const p = url && url.split("/" + BUCKET + "/")[1];
+  if (p) await sb.storage.from(BUCKET).remove([decodeURIComponent(p)]);
 }
+function reset() {
+  editId = null; $("#pForm").reset(); $("#pTitle").textContent = "Add Project"; $("#pReset").hidden = true;
+}
+$("#pReset").onclick = reset;
+$("#pForm").onsubmit = async e => {
+  e.preventDefault(); $("#pSave").disabled = true; msg("#pMsg", "Saving…");
+  try {
+    const rec = { title: $("#title").value.trim(), category: $("#category").value.trim() || "General", client: $("#client").value.trim(), description: $("#desc").value.trim(), url: $("#purl").value.trim() };
+    const f = $("#file").files[0];
+    if (f) {
+      const path = Date.now() + "-" + f.name.replace(/[^\w.-]/g, "_");
+      const up = await sb.storage.from(BUCKET).upload(path, f, { cacheControl: "31536000" });
+      if (up.error) throw up.error;
+      rec.media_url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      rec.media_type = f.type.startsWith("video") ? "video" : "image";
+      if (editId) await rmFile(items.find(x => x.id === editId)?.media_url);
+    }
+    const { error } = editId ? await sb.from("projects").update(rec).eq("id", editId) : await sb.from("projects").insert(rec);
+    if (error) throw error;
+    reset(); await loadProjects(); msg("#pMsg", "Saved ✓");
+  } catch (err) { msg("#pMsg", err.message); }
+  $("#pSave").disabled = false;
+};
+$("#list").onclick = async e => {
+  const ed = e.target.dataset.e, dl = e.target.dataset.d;
+  if (ed) {
+    const p = items.find(x => x.id === ed); editId = ed;
+    $("#title").value = p.title; $("#category").value = p.category || ""; $("#client").value = p.client || "";
+    $("#desc").value = p.description || ""; $("#purl").value = p.url || "";
+    $("#pTitle").textContent = "Edit Project"; $("#pReset").hidden = false; scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (dl && confirm("Delete this project?")) {
+    const p = items.find(x => x.id === dl); await rmFile(p?.media_url);
+    await sb.from("projects").delete().eq("id", dl); loadProjects();
+  }
+};
 
-// ===============================
-// START
-// ===============================
+/* ---------- Tabs ---------- */
+function tab(t) {
+  if (!["content", "projects", "bg"].includes(t)) t = "content";
+  document.querySelectorAll(".card[data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  try { history.replaceState(null, "", "#" + t); } catch (e) {}
+}
+$("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); };
 
+/* ---------- Theme Background ---------- */
+const SEC = BG.SECTIONS;
+let bgCur = BG.parse(""), bgSaved = BG.parse(""), bgTab = {};
+const EXT = { "image/jpeg": "jpg", "image/webp": "webp", "image/png": "png", "image/gif": "gif", "image/svg+xml": "svg" };
+
+function bgLoad(raw) {
+  bgCur = BG.parse(raw); bgSaved = BG.parse(raw);
+  const th = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  SEC.forEach(([k]) => bgTab[k] = bgTab[k] || th);
+  $("#bgList").innerHTML = SEC.map(([k, label]) => `<div class="bgsec" data-s="${k}">
+    <div class="bgh"><h3>${label}</h3><div class="seg"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div></div>
+    <div class="bgbody"><div class="bgprev"><div class="pvl"></div><div><b>${label}</b><small class="pvs"></small></div></div>
+    <div class="bgctl">
+      <div class="ctl-row"><label class="fbtn pill ghost">Upload image<input type="file" class="f" accept="image/*"></label><button type="button" class="pill ghost rm">Remove</button><span class="bgstat"></span></div>
+      <label class="rng"><span>Blur <output class="ob"></output></span><input type="range" class="b" min="0" max="30" step="1"></label>
+      <label class="rng"><span>Opacity <output class="oo"></output></span><input type="range" class="o" min="0" max="100" step="1"></label>
+      <div class="ctl2"><label>Position<select class="p">${BG.POS.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label>
+      <label>Size<select class="s">${BG.SIZE.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select></label></div>
+      <div><button type="button" class="pill ghost rs">Reset</button></div>
+    </div></div></div>`).join("");
+  SEC.forEach(([k]) => bgRefresh(k)); msg("#bgMsg", "");
+}
+function bgRefresh(k) {
+  const box = document.querySelector(`.bgsec[data-s="${k}"]`); if (!box) return;
+  const t = bgTab[k], x = bgCur[k][t];
+  box.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  const pv = box.querySelector(".bgprev"); pv.dataset.theme = t;
+  pv.querySelector(".pvl").innerHTML = BG.wrap(bgCur[k], false);
+  pv.querySelector(".pvs").textContent = (t === "light" ? "Light" : "Dark") + " preview";
+  box.querySelector(".b").value = x.b; box.querySelector(".ob").textContent = x.b + "px";
+  box.querySelector(".o").value = x.o; box.querySelector(".oo").textContent = x.o + "%";
+  box.querySelector(".p").value = x.p; box.querySelector(".s").value = x.s;
+  box.querySelector(".bgstat").textContent = x.u ? "Image set ✓" : "Default background";
+  box.querySelector(".rm").hidden = !x.u;
+}
+const bgDirty = () => msg("#bgMsg", "Unsaved changes — press Save backgrounds");
+async function bgShrink(f) {
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { if (f.size > 5 * 1024 * 1024) throw new Error("Image too large (max 5 MB)"); return f; }
+  const bmp = await createImageBitmap(f), sc = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, f.type === "image/jpeg" ? "image/jpeg" : "image/webp", .85));
+  return blob && blob.size < f.size ? blob : f;
+}
+$("#bgList").addEventListener("click", e => {
+  const box = e.target.closest(".bgsec"); if (!box) return; const k = box.dataset.s;
+  if (e.target.dataset.t) { bgTab[k] = e.target.dataset.t; bgRefresh(k); }
+  else if (e.target.closest(".rm")) { bgCur[k][bgTab[k]].u = ""; bgRefresh(k); bgDirty(); }
+  else if (e.target.closest(".rs")) { bgCur[k] = BG.parse("")[k]; bgRefresh(k); bgDirty(); }
+});
+$("#bgList").addEventListener("input", e => {
+  const box = e.target.closest(".bgsec"); if (!box) return; const k = box.dataset.s, x = bgCur[k][bgTab[k]];
+  if (e.target.classList.contains("b")) x.b = +e.target.value; else if (e.target.classList.contains("o")) x.o = +e.target.value; else return;
+  bgRefresh(k); bgDirty();
+});
+$("#bgList").addEventListener("change", async e => {
+  const box = e.target.closest(".bgsec"); if (!box) return; const k = box.dataset.s, t = bgTab[k], x = bgCur[k][t];
+  if (e.target.classList.contains("p")) { x.p = e.target.value; bgRefresh(k); bgDirty(); }
+  else if (e.target.classList.contains("s")) { x.s = e.target.value; bgRefresh(k); bgDirty(); }
+  else if (e.target.classList.contains("f")) {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    const st = box.querySelector(".bgstat"); st.textContent = "Uploading…";
+    try {
+      const file = await bgShrink(f), ext = EXT[file.type] || "jpg";
+      const path = `bg/${k}-${t}-${Date.now()}.${ext}`;
+      const up = await sb.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type || f.type });
+      if (up.error) throw up.error;
+      x.u = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; bgRefresh(k); bgDirty();
+    } catch (err) { st.textContent = err.message || "Upload failed"; }
+  }
+});
+$("#bgResetAll").onclick = () => { if (!confirm("Reset every section to the default background?")) return; bgCur = BG.parse(""); SEC.forEach(([k]) => bgRefresh(k)); bgDirty(); };
+$("#bgSave").onclick = async () => {
+  msg("#bgMsg", "Saving…"); $("#bgSave").disabled = true;
+  try {
+    const raw = JSON.stringify(bgCur), keep = new Set();
+    SEC.forEach(([k]) => ["light", "dark"].forEach(t => bgCur[k][t].u && keep.add(bgCur[k][t].u)));
+    const { error } = await sb.from("settings").upsert({ key: "bg", value: raw });
+    if (error) throw error;
+    for (const [k] of SEC) for (const t of ["light", "dark"]) { const u = bgSaved[k][t].u; if (u && !keep.has(u)) await rmFile(u); }
+    bgSaved = BG.parse(raw); msg("#bgMsg", "Saved ✓");
+  } catch (err) { msg("#bgMsg", err.message || "Save failed"); }
+  $("#bgSave").disabled = false;
+};
 init();

@@ -1,6 +1,6 @@
 RAIHAN RQR Portfolio — GitHub Pages + Supabase (completely free)
 
-Files: index.html, admin.html, css/style.css, js/config.js, js/app.js, js/admin.js, assets/hero.jpg, supabase-setup.sql
+Files: index.html, admin.html, css/style.css, js/config.js, js/theme.js, js/bg.js, js/app.js, js/admin.js, assets/hero.jpg, supabase-setup.sql
 
 Setup (one time)
 1. Create a free account at supabase.com, then New project.
