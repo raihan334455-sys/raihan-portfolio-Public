@@ -6,12 +6,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <nav><div class="w"><a class="brand" href="#home"><i class="fa-solid fa-bolt"></i><span id="brandName">RAIHAN RQR</span></a>
 <div class="links"><a href="#home" class="on">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#contact">Contact</a></div>
-<a class="btn ghost" href="#contact">Let's talk</a></div></nav>
+<div class="nav-r"><a class="btn ghost" href="#contact">Let's talk</a><button type="button" class="theme-btn" data-theme-toggle aria-label="Switch theme">🌙</button></div></div></nav>
 
 <div class="w"><header id="home" class="hero">
 <div><span class="tag"><i class="dot"></i><span id="role">Creative Designer</span></span>
@@ -33,7 +34,7 @@
 
 <section id="services" class="w"><div class="eyebrow rv">Services</div><h2 class="t rv">What I can help you with</h2><div class="grid3" id="svc"></div></section>
 <section id="skills" class="w"><div class="eyebrow rv">Skills</div><h2 class="t rv">Tools I work with</h2><div class="grid3" id="skl"></div></section>
-<section id="projects" class="w"><div class="eyebrow rv">Featured projects</div><h2 class="t rv">Some things I've made</h2><div class="filters" id="filters"></div><div class="projects" id="projectGrid"></div></section>
+<section id="projects" class="w"><div class="phead"><div class="rv"><div class="eyebrow">Featured projects</div><h2 class="t ptitle">Some things I've made</h2></div><div class="pcount rv" id="pcount" hidden></div></div><div class="filters" id="filters"></div><div class="projects" id="projectGrid"></div></section>
 
 <section id="contact" class="w"><div class="eyebrow rv">Let's work together</div><h2 class="t rv">Get in touch</h2>
 <div class="contact"><div class="cd rv"><p>Have a project or collaboration in mind? Send me a message and I will reply as soon as possible.</p><div id="cInfo"></div><div class="icons" id="contactLinks" style="margin-top:22px"></div></div>

@@ -50,11 +50,12 @@ function render() {
   const cats = ["All", ...new Set(items.map(p => p.category))];
   $("#filters").innerHTML = cats.map(c => `<button class="filter ${c === active ? "active" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list = items.filter(p => active === "All" || p.category === active);
-  $("#projectGrid").innerHTML = list.map((p, i) => `<article class="cd project rv" style="--d:${(i % 3) * .1}s"><div class="thumb">${
+  const pc = $("#pcount"); pc.hidden = !items.length; pc.innerHTML = `<b>${String(list.length).padStart(2, "0")}</b> ${list.length === 1 ? "project" : "projects"}`;
+  $("#projectGrid").innerHTML = list.map((p, i) => `<article class="cd project rv" style="--d:${(i % 3) * .1}s"><div class="thumb"><span class="pnum">${String(i + 1).padStart(2, "0")}</span>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : ""}${
     p.media_type === "video" ? `<video src="${esc(p.media_url)}" muted autoplay loop playsinline></video>`
     : p.media_url ? `<img src="${esc(p.media_url)}" alt="${esc(p.title)}" loading="lazy">` : esc(p.category)
-  }</div><div class="pinfo"><small>${esc(p.category)}${p.client ? " · " + esc(p.client) : ""}</small><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${
-    p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ""}</div></article>`).join("")
+  }</div><div class="pinfo">${p.client ? `<small>${esc(p.client)}</small>` : ""}<h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${
+    p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></article>`).join("")
     || `<div class="empty">New work is coming soon.</div>`;
   observe();
 }
