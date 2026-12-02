@@ -1,3 +1,4 @@
+const fixUrl = u => { u = String(u || "").trim(); if (!/\s|%20/.test(u)) return u; const m = u.match(/https?:?\/\/(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#][^\s]*)?/gi); return m ? m[m.length - 1].replace(/^(https?):?\/\//i, "$1://") : u; };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const msg = (s, t) => $(s).textContent = t || "";
@@ -63,7 +64,7 @@ $("#pReset").onclick = reset;
 $("#pForm").onsubmit = async e => {
   e.preventDefault(); $("#pSave").disabled = true; msg("#pMsg", "Saving…");
   try {
-    const rec = { title: $("#title").value.trim(), category: $("#category").value.trim() || "General", client: $("#client").value.trim(), description: $("#desc").value.trim(), url: $("#purl").value.trim() };
+    const rec = { title: $("#title").value.trim(), category: $("#category").value.trim() || "General", client: $("#client").value.trim(), description: $("#desc").value.trim(), url: fixUrl($("#purl").value) };
     const f = $("#file").files[0];
     if (f) {
       const path = Date.now() + "-" + f.name.replace(/[^\w.-]/g, "_");
