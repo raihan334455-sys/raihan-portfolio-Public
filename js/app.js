@@ -69,35 +69,41 @@ function render(keep) {
   paint(); observe();
 }
 function paint() {
-  const n = shownList.length;
-  document.querySelectorAll("#projectGrid .panel").forEach((el, i) => {
-    const o = i - cur, ao = Math.abs(o), on = o === 0;
-    el.style.setProperty("--o", o); el.style.setProperty("--ao", Math.min(ao, 4)); el.style.setProperty("--v", ao > 3 ? 0 : 1);
-    el.style.pointerEvents = ao > 3 ? "none" : "";
+  const n = shownList.length, cards = document.querySelectorAll("#projectGrid .panel");
+  const W = grid.clientWidth, cw = cards[0] ? cards[0].offsetWidth : 0;
+  const m = Math.max(1, n - 1 - cur), step = Math.max(14, Math.min(W > 700 ? 110 : 44, (W - cw - 8) / m));
+  cards.forEach((el, i) => {
+    const o = i - cur, on = o === 0, show = o === 0 || (o > 0 && o * step < W - 20);
+    el.style.setProperty("--x", (o >= 0 ? o * step : -cw * .3) + "px");
+    el.style.setProperty("--sy", o > 0 ? Math.max(.82, 1 - o * .035) : o < 0 ? .96 : 1);
+    el.style.setProperty("--ao", o >= 0 ? Math.min(o, 5) : 9);
+    el.style.setProperty("--v", show ? 1 : 0);
+    el.style.pointerEvents = show ? "" : "none";
     el.classList.toggle("active", on); el.setAttribute("aria-current", on); el.tabIndex = on ? 0 : -1;
     const v = el.querySelector("video.pmedia"); if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
   });
   $("#accNav").hidden = n < 2;
   $("#accPage").textContent = String(n ? cur + 1 : 0).padStart(2, "0") + " / " + String(n).padStart(2, "0");
-  $("#accPrev").disabled = cur >= n - 1; $("#accNext").disabled = cur <= 0;
+  $("#accPrev").disabled = cur <= 0; $("#accNext").disabled = cur >= n - 1;
 }
+addEventListener("resize", () => paint());
 function go(i, focus) {
   i = Math.max(0, Math.min(shownList.length - 1, i));
   if (i !== cur) { cur = i; paint(); }
   if (focus) { const el = document.querySelectorAll("#projectGrid .panel")[cur]; if (el) el.focus({ preventScroll: true }); }
 }
-/* Next projects wait on the LEFT; swipe/scroll/drag to the right (or press <-) to bring the next one forward. */
+/* Project 1 sits in front on the left; the rest peek out to the right. Swipe/drag/scroll left (or press ->) to bring the next one forward. */
 const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
 let sx = null, moved = false, wl = false;
 grid.addEventListener("pointerdown", e => { if (e.button > 0) return; sx = e.clientX; moved = false; });
 addEventListener("pointerup", e => {
   if (sx === null) return; const dx = e.clientX - sx; sx = null;
-  if (Math.abs(dx) > 45) { moved = true; go(cur + (dx > 0 ? 1 : -1)); setTimeout(() => moved = false, 60); }
+  if (Math.abs(dx) > 45) { moved = true; go(cur + (dx < 0 ? 1 : -1)); setTimeout(() => moved = false, 60); }
 });
 addEventListener("pointercancel", () => sx = null);
 grid.addEventListener("wheel", e => {
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 12) {
-    e.preventDefault(); if (!wl) { go(cur + (e.deltaX < 0 ? 1 : -1)); wl = true; setTimeout(() => wl = false, 350); }
+    e.preventDefault(); if (!wl) { go(cur + (e.deltaX > 0 ? 1 : -1)); wl = true; setTimeout(() => wl = false, 350); }
   }
 }, { passive: false });
 grid.addEventListener("click", e => {
@@ -109,12 +115,12 @@ grid.addEventListener("click", e => {
 });
 grid.addEventListener("keydown", e => {
   const p = e.target.closest(".panel"); if (!p || e.target !== p) return;
-  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur + 1, true); }
-  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur - 1, true); }
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur + 1, true); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur - 1, true); }
   else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(+p.dataset.i, true); }
 });
-$("#accPrev").onclick = () => go(cur + 1);
-$("#accNext").onclick = () => go(cur - 1);
+$("#accPrev").onclick = () => go(cur - 1);
+$("#accNext").onclick = () => go(cur + 1);
 function openLb(p) {
   if (!p || !p.media_url) return;
   const vid = p.media_type === "video";
