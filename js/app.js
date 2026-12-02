@@ -47,52 +47,74 @@ function applySettings(set) {
   observe();
 }
 
-const PAGE = 5; let page = 0, shownList = [];
+let cur = 0, shownList = [];
 function render(keep) {
-  if (!keep) page = 0;
+  if (!keep) cur = 0;
   const cats = ["All", ...new Set(items.map(p => p.category))];
   $("#filters").innerHTML = cats.map(c => `<button class="filter ${c === active ? "active" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list = items.filter(p => active === "All" || p.category === active);
+  shownList = list; cur = Math.min(cur, Math.max(0, list.length - 1));
   const pc = $("#pcount"); pc.hidden = !items.length; pc.innerHTML = `<b>${String(list.length).padStart(2, "0")}</b> ${list.length === 1 ? "project" : "projects"}`;
-  const pages = Math.max(1, Math.ceil(list.length / PAGE)); page = Math.min(page, pages - 1);
-  const shown = list.slice(page * PAGE, page * PAGE + PAGE);
-  shownList = shown;
-  $("#projectGrid").innerHTML = shown.map((p, i) => {
-    const n = page * PAGE + i, u = esc(p.media_url || ""), t = esc(p.title);
+  const g = $("#projectGrid"); g.classList.toggle("deck-empty", !list.length);
+  g.innerHTML = list.map((p, i) => {
+    const u = esc(p.media_url || ""), t = esc(p.title);
     const media = p.media_type === "video" && p.media_url ? `<video class="pmedia" src="${u}#t=0.1" muted loop playsinline preload="metadata"></video>`
-      : p.media_url ? `<img class="pmedia" src="${u}" alt="" loading="lazy">` : "";
-    const can = !!p.media_url, mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
-    return `<article class="panel c${n % 3}${i === 0 ? " active" : ""}" tabindex="0" role="button" aria-expanded="${i === 0}" aria-label="${t}" data-i="${i}">${media}
-      <div class="ptop"><span>Project ${String(n + 1).padStart(2, "0")}</span><span class="pmark">${mark}</span></div>
-      <div class="pcenter"><h3 class="ptit">${t}</h3>${can ? `<button type="button" class="pplay" aria-label="${p.media_type === "video" ? "Watch full video" : "View full image"}">${p.media_type === "video" ? "&#9654;" : '<i class="fa-solid fa-expand"></i>'}</button>` : ""}</div>
-      <div class="pbot-wrap"><p class="pdesc">${esc(p.description)}</p><div class="pbot">${p.category ? `<div><span>Category</span><strong>${esc(p.category)}</strong></div>` : ""}${p.client ? `<div><span>Client</span><strong>${esc(p.client)}</strong></div>` : ""}${p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></div></article>`;
+      : p.media_url ? `<img class="pmedia" src="${u}" alt="" loading="lazy" draggable="false">` : "";
+    const mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
+    return `<article class="panel c${i % 3}" role="button" aria-label="${t}" data-i="${i}">${media}
+      <div class="ptop"><span>Project ${String(i + 1).padStart(2, "0")}</span><span class="pmark">${mark}</span></div>
+      <div class="pcenter"><h3 class="ptit">${t}</h3>${p.media_url ? `<button type="button" class="pplay" aria-label="${p.media_type === "video" ? "Watch full video" : "View full image"}">${p.media_type === "video" ? "&#9654;" : '<i class="fa-solid fa-expand"></i>'}</button>` : ""}</div>
+      <div class="pbot-wrap">${p.description ? `<p class="pdesc">${esc(p.description)}</p>` : ""}<div class="pbot">${p.category ? `<div><span>Category</span><strong>${esc(p.category)}</strong></div>` : ""}${p.client ? `<div><span>Client</span><strong>${esc(p.client)}</strong></div>` : ""}${p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></div></article>`;
   }).join("") || `<div class="empty">New work is coming soon.</div>`;
-  const nav = $("#accNav"); nav.hidden = pages < 2; $("#accPage").textContent = String(page + 1).padStart(2, "0") + " / " + String(pages).padStart(2, "0");
-  $("#accPrev").disabled = page === 0; $("#accNext").disabled = page >= pages - 1;
-  const first = $("#projectGrid .panel"); if (first) setActive(first);
-  observe();
+  paint(); observe();
 }
-function setActive(el) {
-  document.querySelectorAll("#projectGrid .panel").forEach(p => {
-    const on = p === el; p.classList.toggle("active", on); p.setAttribute("aria-expanded", on);
-    const v = p.querySelector("video.pmedia"); if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
+function paint() {
+  const n = shownList.length;
+  document.querySelectorAll("#projectGrid .panel").forEach((el, i) => {
+    const o = i - cur, ao = Math.abs(o), on = o === 0;
+    el.style.setProperty("--o", o); el.style.setProperty("--ao", Math.min(ao, 4)); el.style.setProperty("--v", ao > 3 ? 0 : 1);
+    el.style.pointerEvents = ao > 3 ? "none" : "";
+    el.classList.toggle("active", on); el.setAttribute("aria-current", on); el.tabIndex = on ? 0 : -1;
+    const v = el.querySelector("video.pmedia"); if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
   });
+  $("#accNav").hidden = n < 2;
+  $("#accPage").textContent = String(n ? cur + 1 : 0).padStart(2, "0") + " / " + String(n).padStart(2, "0");
+  $("#accPrev").disabled = cur >= n - 1; $("#accNext").disabled = cur <= 0;
 }
+function go(i, focus) {
+  i = Math.max(0, Math.min(shownList.length - 1, i));
+  if (i !== cur) { cur = i; paint(); }
+  if (focus) { const el = document.querySelectorAll("#projectGrid .panel")[cur]; if (el) el.focus({ preventScroll: true }); }
+}
+/* Next projects wait on the LEFT; swipe/scroll/drag to the right (or press <-) to bring the next one forward. */
 const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
+let sx = null, moved = false, wl = false;
+grid.addEventListener("pointerdown", e => { if (e.button > 0) return; sx = e.clientX; moved = false; });
+addEventListener("pointerup", e => {
+  if (sx === null) return; const dx = e.clientX - sx; sx = null;
+  if (Math.abs(dx) > 45) { moved = true; go(cur + (dx > 0 ? 1 : -1)); setTimeout(() => moved = false, 60); }
+});
+addEventListener("pointercancel", () => sx = null);
+grid.addEventListener("wheel", e => {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 12) {
+    e.preventDefault(); if (!wl) { go(cur + (e.deltaX < 0 ? 1 : -1)); wl = true; setTimeout(() => wl = false, 350); }
+  }
+}, { passive: false });
 grid.addEventListener("click", e => {
-  const p = e.target.closest(".panel"); if (!p) return;
-  if (e.target.closest(".pplay")) { e.stopPropagation(); openLb(shownList[+p.dataset.i]); return; }
-  if (e.target.closest("a")) return;
-  setActive(p);
+  if (moved) return;
+  const p = e.target.closest(".panel"); if (!p) return; const i = +p.dataset.i;
+  if (i === cur && e.target.closest(".pplay")) { openLb(shownList[i]); return; }
+  if (i === cur && e.target.closest("a")) return;
+  go(i, true);
 });
 grid.addEventListener("keydown", e => {
   const p = e.target.closest(".panel"); if (!p || e.target !== p) return;
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(p); }
-  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { const n = p.nextElementSibling; if (n) { n.focus(); setActive(n); } }
-  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { const n = p.previousElementSibling; if (n) { n.focus(); setActive(n); } }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur + 1, true); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(cur - 1, true); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(+p.dataset.i, true); }
 });
-$("#accPrev").onclick = () => { page--; render(true); };
-$("#accNext").onclick = () => { page++; render(true); };
+$("#accPrev").onclick = () => go(cur + 1);
+$("#accNext").onclick = () => go(cur - 1);
 function openLb(p) {
   if (!p || !p.media_url) return;
   const vid = p.media_type === "video";
