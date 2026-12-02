@@ -46,19 +46,64 @@ function applySettings(set) {
   observe();
 }
 
-function render() {
+const PAGE = 5; let page = 0;
+function render(keep) {
+  if (!keep) page = 0;
   const cats = ["All", ...new Set(items.map(p => p.category))];
   $("#filters").innerHTML = cats.map(c => `<button class="filter ${c === active ? "active" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list = items.filter(p => active === "All" || p.category === active);
   const pc = $("#pcount"); pc.hidden = !items.length; pc.innerHTML = `<b>${String(list.length).padStart(2, "0")}</b> ${list.length === 1 ? "project" : "projects"}`;
-  $("#projectGrid").innerHTML = list.map((p, i) => `<article class="cd project rv" style="--d:${(i % 3) * .1}s"><div class="thumb"><span class="pnum">${String(i + 1).padStart(2, "0")}</span>${p.category ? `<span class="pcat">${esc(p.category)}</span>` : ""}${
-    p.media_type === "video" ? `<video src="${esc(p.media_url)}" muted autoplay loop playsinline></video>`
-    : p.media_url ? `<img src="${esc(p.media_url)}" alt="${esc(p.title)}" loading="lazy">` : esc(p.category)
-  }</div><div class="pinfo">${p.client ? `<small>${esc(p.client)}</small>` : ""}<h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>${
-    p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></article>`).join("")
-    || `<div class="empty">New work is coming soon.</div>`;
+  const pages = Math.max(1, Math.ceil(list.length / PAGE)); page = Math.min(page, pages - 1);
+  const shown = list.slice(page * PAGE, page * PAGE + PAGE);
+  $("#projectGrid").innerHTML = shown.map((p, i) => {
+    const n = page * PAGE + i, u = esc(p.media_url || ""), t = esc(p.title);
+    const media = p.media_type === "video" && p.media_url ? `<video class="pmedia" src="${u}#t=0.1" muted loop playsinline preload="metadata"></video>`
+      : p.media_url ? `<img class="pmedia" src="${u}" alt="" loading="lazy">` : "";
+    const can = !!p.media_url, mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
+    return `<article class="panel c${n % 3}${i === 0 ? " active" : ""}" tabindex="0" role="button" aria-expanded="${i === 0}" aria-label="${t}" data-i="${n}">${media}
+      <div class="ptop"><span>Project ${String(n + 1).padStart(2, "0")}</span><span class="pmark">${mark}</span></div>
+      <div class="pcenter"><h3 class="ptit">${t}</h3>${can ? `<button type="button" class="pplay" aria-label="${p.media_type === "video" ? "Watch full video" : "View full image"}">${p.media_type === "video" ? "&#9654;" : '<i class="fa-solid fa-expand"></i>'}</button>` : ""}</div>
+      <div class="pbot-wrap"><p class="pdesc">${esc(p.description)}</p><div class="pbot">${p.category ? `<div><span>Category</span><strong>${esc(p.category)}</strong></div>` : ""}${p.client ? `<div><span>Client</span><strong>${esc(p.client)}</strong></div>` : ""}${p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></div></article>`;
+  }).join("") || `<div class="empty">New work is coming soon.</div>`;
+  const nav = $("#accNav"); nav.hidden = pages < 2; $("#accPage").textContent = String(page + 1).padStart(2, "0") + " / " + String(pages).padStart(2, "0");
+  $("#accPrev").disabled = page === 0; $("#accNext").disabled = page >= pages - 1;
+  const first = $("#projectGrid .panel"); if (first) setActive(first);
   observe();
 }
+function setActive(el) {
+  document.querySelectorAll("#projectGrid .panel").forEach(p => {
+    const on = p === el; p.classList.toggle("active", on); p.setAttribute("aria-expanded", on);
+    const v = p.querySelector("video.pmedia"); if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
+  });
+}
+const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
+const canHover = matchMedia("(hover:hover)").matches;
+if (canHover) grid.addEventListener("mouseover", e => { const p = e.target.closest(".panel"); if (p && !p.classList.contains("active")) setActive(p); });
+grid.addEventListener("click", e => {
+  const p = e.target.closest(".panel"); if (!p) return;
+  if (e.target.closest(".pplay")) { e.stopPropagation(); openLb(items[+p.dataset.i]); return; }
+  if (e.target.closest("a")) return;
+  setActive(p);
+});
+grid.addEventListener("keydown", e => {
+  const p = e.target.closest(".panel"); if (!p || e.target !== p) return;
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(p); }
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { const n = p.nextElementSibling; if (n) { n.focus(); setActive(n); } }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { const n = p.previousElementSibling; if (n) { n.focus(); setActive(n); } }
+});
+$("#accPrev").onclick = () => { page--; render(true); };
+$("#accNext").onclick = () => { page++; render(true); };
+function openLb(p) {
+  if (!p || !p.media_url) return;
+  const vid = p.media_type === "video";
+  lbV.hidden = !vid; lbI.hidden = vid;
+  if (vid) { lbV.src = p.media_url; lbV.play().catch(() => {}); } else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
+  lb.classList.add("open"); $("#lbClose").focus();
+}
+function closeLb() { lb.classList.remove("open"); lbV.pause(); lbV.removeAttribute("src"); lbV.load(); lbI.removeAttribute("src"); }
+$("#lbClose").onclick = closeLb;
+lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
 
 function countUp(el) {
   const m = el.dataset.to.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/); if (!m) return;
