@@ -79,8 +79,6 @@ function setActive(el) {
   });
 }
 const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
-const canHover = matchMedia("(hover:hover)").matches;
-if (canHover) grid.addEventListener("mouseover", e => { const p = e.target.closest(".panel"); if (p && !p.classList.contains("active")) setActive(p); });
 grid.addEventListener("click", e => {
   const p = e.target.closest(".panel"); if (!p) return;
   if (e.target.closest(".pplay")) { e.stopPropagation(); openLb(shownList[+p.dataset.i]); return; }
