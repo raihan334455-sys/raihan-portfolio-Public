@@ -75,12 +75,13 @@ function paint() {
   cards.forEach((el, i) => {
     const o = i - cur, on = o === 0, show = o === 0 || (o > 0 && o * step < W - 20);
     el.style.setProperty("--x", (o >= 0 ? o * step : -cw * .3) + "px");
+    el.style.setProperty("--hx", Math.max(0, Math.min(o * step, W - cw)) + "px");
     el.style.setProperty("--sy", o > 0 ? Math.max(.82, 1 - o * .035) : o < 0 ? .96 : 1);
     el.style.setProperty("--ao", o >= 0 ? Math.min(o, 5) : 9);
     el.style.setProperty("--v", show ? 1 : 0);
     el.style.pointerEvents = show ? "" : "none";
     el.classList.toggle("active", on); el.setAttribute("aria-current", on); el.tabIndex = on ? 0 : -1;
-    const v = el.querySelector("video.pmedia"); if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
+    const v = el.querySelector("video.pmedia"); if (v) v.pause(); /* card videos stay paused; the full video plays only when opened */
   });
   $("#accNav").hidden = n < 2;
   $("#accPage").textContent = String(n ? cur + 1 : 0).padStart(2, "0") + " / " + String(n).padStart(2, "0");
@@ -106,12 +107,12 @@ grid.addEventListener("wheel", e => {
     e.preventDefault(); if (!wl) { go(cur + (e.deltaX > 0 ? 1 : -1)); wl = true; setTimeout(() => wl = false, 350); }
   }
 }, { passive: false });
+const hoverDev = matchMedia("(hover:hover)").matches;
 grid.addEventListener("click", e => {
   if (moved) return;
-  const p = e.target.closest(".panel"); if (!p) return; const i = +p.dataset.i;
-  if (i === cur && e.target.closest(".pplay")) { openLb(shownList[i]); return; }
-  if (i === cur && e.target.closest("a")) return;
-  go(i, true);
+  const p = e.target.closest(".panel"); if (!p || e.target.closest("a")) return;
+  const i = +p.dataset.i, pr = shownList[i];
+  if (i !== cur) { go(i, true); if (hoverDev) openLb(pr); } else openLb(pr);
 });
 grid.addEventListener("keydown", e => {
   const p = e.target.closest(".panel"); if (!p || e.target !== p) return;
@@ -175,7 +176,7 @@ async function boot() {
       sb.from("projects").select("*").order("created_at", { ascending: false })
     ]);
     if (s.error) console.warn("Could not load portfolio settings:", s.error.message);
-    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); }
+    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); BRAND.cache(BRAND.ok(set.logo_color) ? set.logo_color : ""); BRAND.apply(set.logo_color); }
     if (p.error) throw p.error;
     items = p.data || [];
     render();

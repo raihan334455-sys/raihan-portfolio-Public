@@ -2,7 +2,8 @@
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Admin — RAIHAN RQR</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
-<script src="js/theme.js"></script><link rel="stylesheet" href="css/style.css"></head><body>
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="js/theme.js"></script><script src="js/brand.js"></script><link rel="stylesheet" href="css/style.css"></head><body>
 <div class="wrap">
 <div class="top"><a class="brand" href="index.html"><i></i>← Website</a><div class="nav-r"><button type="button" class="theme-btn" data-theme-toggle aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button><button class="pill ghost" id="logout" hidden>Logout</button></div></div>
 
@@ -12,7 +13,7 @@
 <div class="wide"><button class="pill">Login</button><span class="msg" id="loginMsg"></span></div></form></div>
 
 <div id="panel" hidden>
-<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="bg">Theme Background</button></div>
+<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="logo">Logo</button></div>
 <div class="card" data-tab="content"><h2>Website Content</h2><div class="grid">
 <label>Name<input id="s_name"></label><label>Tagline (hero headline)<input id="s_tagline"></label>
 <label class="wide">Intro (hero text)<textarea id="s_intro"></textarea></label>
@@ -35,6 +36,14 @@
 <div class="wide"><button class="pill" id="pSave">Save project</button> <button type="button" class="pill ghost" id="pReset" hidden>Cancel edit</button><span class="msg" id="pMsg"></span></div></form></div>
 
 <div class="card" data-tab="projects"><h2>All Projects</h2><div id="list"></div></div>
+<div class="card" data-tab="logo" hidden><h2>Logo</h2>
+<p class="bgnote">আপনার লোগোর রং এখান থেকে বদলান। ওয়েবসাইটের Navbar, Footer আর ব্রাউজার ট্যাবের আইকনে এই রং দেখাবে। পরিবর্তন সাইটে দেখাতে <b>Save logo</b> চাপুন।</p>
+<div class="lgrow"><div class="lgctl">
+<label>Logo color<div class="lgpick"><input type="color" id="lgColor" value="#e53935"><input type="text" id="lgHex" maxlength="7" value="#E53935" spellcheck="false" autocomplete="off"></div></label>
+<div class="sw" id="lgSw"></div>
+<div class="ctl-row"><button type="button" class="pill" id="lgSave">Save logo</button><button type="button" class="pill ghost" id="lgReset">Reset</button><span class="msg" id="lgMsg"></span></div></div>
+<div><div class="lgprev"><div class="lgbox" data-theme="dark"><span class="logo" id="lgA"></span>Dark</div><div class="lgbox" data-theme="light"><span class="logo" id="lgB"></span>Light</div></div>
+<div class="lgfav" style="margin-top:12px"><canvas id="lgFav" width="64" height="64"></canvas><span>Browser tab icon preview</span></div></div></div></div>
 <div class="card" data-tab="bg" hidden><h2>Theme Background</h2>
 <p class="bgnote">প্রতিটি Section-এর জন্য আলাদা ব্যাকগ্রাউন্ড ছবি দিন। Light ও Dark Theme-এর জন্য আলাদা ছবি ও সেটিংস থাকবে। ছবি না দিলে Default ব্যাকগ্রাউন্ড থাকবে। পরিবর্তন সাইটে দেখাতে নিচে <b>Save backgrounds</b> চাপুন।</p>
 <div id="bgList"></div>
