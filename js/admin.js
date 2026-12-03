@@ -2,7 +2,7 @@ const fixUrl = u => { u = String(u || "").trim(); if (!/\s|%20/.test(u)) return 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const msg = (s, t) => $(s).textContent = t || "";
-const BUCKET = "media", KEYS = ["name", "tagline", "intro", "bio", "email", "role", "location", "avail", "stats", "services", "skills"];
+const BUCKET = "media", KEYS = ["name", "tagline", "intro", "bio", "email", "ga4", "role", "location", "avail", "stats", "services", "skills"];
 let sb, items = [], editId = null;
 
 function show(on) {
@@ -32,7 +32,7 @@ $("#linkList").onclick = e => { if (e.target.classList.contains("del")) e.target
 async function loadSettings() {
   const { data } = await sb.from("settings").select("*");
   const set = Object.fromEntries((data || []).map(r => [r.key, r.value]));
-  bgLoad(set.bg); logoLoad(set.logo_color);
+  bgLoad(set.bg); siteLoad(set.site_color); logoLoad(set.logo_color);
   KEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = set[k] || ""; });
   let L = []; try { L = JSON.parse(set.links || "[]"); } catch (e) {}
   if (!L.length && set.links === undefined) [["Instagram", set.instagram], ["Behance", set.behance]].forEach(([l, u]) => u && L.push({ label: l, url: u }));
@@ -65,7 +65,8 @@ $("#pForm").onsubmit = async e => {
   e.preventDefault(); $("#pSave").disabled = true; msg("#pMsg", "Saving…");
   try {
     const rec = { title: $("#title").value.trim(), category: $("#category").value.trim() || "General", client: $("#client").value.trim(), description: $("#desc").value.trim(), url: fixUrl($("#purl").value) };
-    const f = $("#file").files[0];
+    let f = $("#file").files[0];
+    if (f && /^image\/(jpeg|png|webp)$/.test(f.type)) f = await shrinkProjectImg(f);
     if (f) {
       const path = Date.now() + "-" + f.name.replace(/[^\w.-]/g, "_");
       const up = await sb.storage.from(BUCKET).upload(path, f, { cacheControl: "31536000" });
@@ -94,9 +95,22 @@ $("#list").onclick = async e => {
   }
 };
 
+/* Compress project images before upload (max 1600px, ~82% quality) so pages load fast */
+async function shrinkProjectImg(f) {
+  try {
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const type = f.type === "image/jpeg" ? "image/jpeg" : "image/webp";
+    const blob = await new Promise(r => c.toBlob(r, type, .82));
+    if (!blob || blob.size >= f.size) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, "") + (type === "image/jpeg" ? ".jpg" : ".webp"), { type });
+  } catch (e) { return f; }
+}
+
 /* ---------- Tabs ---------- */
 function tab(t) {
-  if (!["content", "projects", "bg", "logo"].includes(t)) t = "content";
+  if (!["content", "projects", "bg", "site", "logo"].includes(t)) t = "content";
   document.querySelectorAll(".card[data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { history.replaceState(null, "", "#" + t); } catch (e) {}
@@ -188,9 +202,58 @@ $("#bgSave").onclick = async () => {
   $("#bgSave").disabled = false;
 };
 
-/* ---------- Logo colour ---------- */
+/* ---------- Site colour (colour wheel) ---------- */
+const SI_SW = ["#FF0000", "#FF6A00", "#FFC400", "#00C853", "#00BCD4", "#2979FF", "#7C4DFF", "#E91E63", "#9E9E9E"];
+let siSaved = "", siCur = "";
+$("#siSw").innerHTML = SI_SW.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("");
+(function drawWheel() {
+  const cv = $("#siCanvas"), x = cv.getContext("2d"), N = cv.width, R = N / 2, img = x.createImageData(N, N);
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const dx = px + .5 - R, dy = py + .5 - R, d = Math.hypot(dx, dy), i = (py * N + px) * 4;
+    if (d > R) continue;
+    const h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, hex = BRAND.hsvHex(h, Math.min(d / R, 1), 1), n = parseInt(hex.slice(1), 16);
+    img.data[i] = n >> 16 & 255; img.data[i + 1] = n >> 8 & 255; img.data[i + 2] = n & 255; img.data[i + 3] = d > R - 1.2 ? Math.round((R - d) / 1.2 * 255) : 255;
+  }
+  x.putImageData(img, 0, 0);
+})();
+function siShow() {
+  const hex = siCur || "#ff0000", [h, s] = BRAND.hexHsv(hex), r = s * 115, a = h * Math.PI / 180;
+  const m = $("#siMark"); m.style.left = (115 + Math.cos(a) * r) + "px"; m.style.top = (115 + Math.sin(a) * r) + "px"; m.style.background = hex;
+  if (document.activeElement !== $("#siHex")) $("#siHex").value = hex.toUpperCase();
+  document.querySelectorAll("#siSw button").forEach(b => b.classList.toggle("on", b.dataset.c.toLowerCase() === hex.toLowerCase()));
+  $("#siNote").textContent = siCur ? "" : "Default red theme";
+}
+function siSet(c, dirty) {
+  if (c !== "" && !BRAND.ok(c)) return; siCur = c.toLowerCase(); BRAND.setSite(siCur); siShow(); lgShow();
+  if (dirty) msg("#siMsg", "Unsaved changes — press Save color");
+}
+function siLoad(v) { siSaved = siCur = BRAND.ok(v) ? v.toLowerCase() : ""; BRAND.setSite(siCur); siShow(); msg("#siMsg", ""); }
+function siteLoad(v) { siLoad(v); }
+(function wheelEvents() {
+  const w = $("#siWheel"); let drag = false;
+  const pick = e => { const b = w.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2, R = b.width / 2;
+    const h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; siSet(BRAND.hsvHex(h, Math.min(Math.hypot(dx, dy) / R, 1), 1), true); };
+  w.addEventListener("pointerdown", e => { drag = true; w.setPointerCapture(e.pointerId); pick(e); });
+  w.addEventListener("pointermove", e => { if (drag) pick(e); });
+  w.addEventListener("pointerup", () => drag = false); w.addEventListener("pointercancel", () => drag = false);
+})();
+$("#siHex").addEventListener("input", e => { let v = e.target.value.trim(); if (v && v[0] !== "#") v = "#" + v; if (BRAND.ok(v)) siSet(v, true); });
+$("#siHex").addEventListener("blur", siShow);
+$("#siSw").addEventListener("click", e => { const b = e.target.closest("button"); if (b) siSet(b.dataset.c.toLowerCase() === "#ff0000" ? "" : b.dataset.c, true); });
+$("#siReset").onclick = () => siSet("", true);
+$("#siSave").onclick = async () => {
+  msg("#siMsg", "Saving…"); $("#siSave").disabled = true;
+  try {
+    const { error } = await sb.from("settings").upsert({ key: "site_color", value: siCur });
+    if (error) throw error;
+    siSaved = siCur; BRAND.cacheSite(siCur); BRAND.cacheLogo(lgCur); msg("#siMsg", "Saved ✓");
+  } catch (err) { msg("#siMsg", err.message || "Save failed"); }
+  $("#siSave").disabled = false;
+};
+
+/* ---------- Logo colour ('' = follow the site colour) ---------- */
 const LG_SW = ["#E53935", "#FF5252", "#FFFFFF", "#111111", "#FFC107", "#FF9800", "#2196F3", "#00BCD4", "#4CAF50", "#9C27B0", "#E91E63"];
-let lgSaved = BRAND.DEF, lgCur = BRAND.DEF;
+let lgSaved = "", lgCur = "";
 $("#lgSw").innerHTML = LG_SW.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("");
 async function lgFavDraw(c) {
   const cv = $("#lgFav"), x = cv.getContext("2d"), s = 64, r = 14; x.clearRect(0, 0, s, s);
@@ -203,24 +266,25 @@ async function lgFavDraw(c) {
   } catch (e) {}
 }
 function lgShow() {
-  $("#lgColor").value = lgCur; if (document.activeElement !== $("#lgHex")) $("#lgHex").value = lgCur.toUpperCase();
-  $("#lgA").style.setProperty("--logo", lgCur); $("#lgB").style.setProperty("--logo", lgCur);
-  document.querySelectorAll("#lgSw button").forEach(b => b.classList.toggle("on", b.dataset.c.toLowerCase() === lgCur.toLowerCase()));
-  lgFavDraw(lgCur);
+  const eff = lgCur || BRAND.autoLogo(BRAND.getSite());
+  $("#lgColor").value = eff; if (document.activeElement !== $("#lgHex")) $("#lgHex").value = eff.toUpperCase();
+  $("#lgA").style.setProperty("--logo", eff); $("#lgB").style.setProperty("--logo", eff);
+  document.querySelectorAll("#lgSw button").forEach(b => b.classList.toggle("on", !!lgCur && b.dataset.c.toLowerCase() === lgCur));
+  lgFavDraw(eff); const n = $("#lgNote"); if (n) n.textContent = lgCur ? "" : "Auto — follows the site color";
 }
-function lgSet(c, dirty) { if (!BRAND.ok(c)) return; lgCur = c.toLowerCase(); lgShow(); if (dirty) msg("#lgMsg", "Unsaved changes — press Save logo"); }
-function logoLoad(v) { lgSaved = lgCur = BRAND.ok(v) ? v.toLowerCase() : BRAND.DEF; lgShow(); msg("#lgMsg", ""); }
+function lgSet(c, dirty) { if (c !== "" && !BRAND.ok(c)) return; lgCur = c.toLowerCase(); BRAND.setLogo(lgCur); lgShow(); if (dirty) msg("#lgMsg", "Unsaved changes — press Save logo"); }
+function logoLoad(v) { lgSaved = lgCur = BRAND.ok(v) ? v.toLowerCase() : ""; BRAND.setLogo(lgCur); lgShow(); msg("#lgMsg", ""); }
 $("#lgColor").addEventListener("input", e => lgSet(e.target.value, true));
 $("#lgHex").addEventListener("input", e => { let v = e.target.value.trim(); if (v && v[0] !== "#") v = "#" + v; if (BRAND.ok(v)) lgSet(v, true); });
-$("#lgHex").addEventListener("blur", () => { $("#lgHex").value = lgCur.toUpperCase(); });
+$("#lgHex").addEventListener("blur", lgShow);
 $("#lgSw").addEventListener("click", e => { const b = e.target.closest("button"); if (b) lgSet(b.dataset.c, true); });
-$("#lgReset").onclick = () => lgSet(BRAND.DEF, true);
+$("#lgReset").onclick = () => lgSet("", true);
 $("#lgSave").onclick = async () => {
   msg("#lgMsg", "Saving…"); $("#lgSave").disabled = true;
   try {
     const { error } = await sb.from("settings").upsert({ key: "logo_color", value: lgCur });
     if (error) throw error;
-    lgSaved = lgCur; BRAND.cache(lgCur === BRAND.DEF ? "" : lgCur); BRAND.apply(lgCur); msg("#lgMsg", "Saved ✓");
+    lgSaved = lgCur; BRAND.cacheLogo(lgCur); msg("#lgMsg", "Saved ✓");
   } catch (err) { msg("#lgMsg", err.message || "Save failed"); }
   $("#lgSave").disabled = false;
 };

@@ -5,7 +5,7 @@
   function system() { return mq.matches ? "dark" : "light"; }
   function apply(t) {
     root.setAttribute("data-theme", t);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#7F0000" : "#ffffff");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? (getComputedStyle(root).getPropertyValue("--c5").trim() || "#7F0000") : "#ffffff");
     document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
       b.innerHTML = t === "dark" ? SUN : MOON;
       var next = t === "dark" ? "Light" : "Dark";

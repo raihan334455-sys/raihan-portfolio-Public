@@ -59,7 +59,7 @@ function render(keep) {
   g.innerHTML = list.map((p, i) => {
     const u = esc(p.media_url || ""), t = esc(p.title);
     const media = p.media_type === "video" && p.media_url ? `<video class="pmedia" src="${u}#t=0.1" muted loop playsinline preload="metadata"></video>`
-      : p.media_url ? `<img class="pmedia" src="${u}" alt="" loading="lazy" draggable="false">` : "";
+      : p.media_url ? `<img class="pmedia" src="${u}" alt="${t}" loading="lazy" decoding="async" draggable="false">` : "";
     const mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
     return `<article class="panel c${i % 3}" role="button" aria-label="${t}" data-i="${i}">${media}
       <div class="ptop"><span>Project ${String(i + 1).padStart(2, "0")}</span><span class="pmark">${mark}</span></div>
@@ -153,11 +153,25 @@ addEventListener("scroll", () => {
   sections.forEach(a => a.classList.toggle("on", a.getAttribute("href") === cur));
 }, { passive: true });
 $("#filters").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) { active = b.dataset.c; render(); } });
+const T0 = Date.now();
+function fmsg(t, cls) { const el = $("#fstat"); el.textContent = t || ""; el.className = "fstat" + (cls ? " " + cls : ""); }
 $("#cform").addEventListener("submit", e => {
   e.preventDefault();
-  if (!EMAIL) return alert("Please set the email in the admin panel first.");
-  const body = $("#fm").value + "\n\n— " + $("#fn").value + " (" + $("#fe").value + ")";
-  location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Message from " + $("#fn").value) + "&body=" + encodeURIComponent(body);
+  const clean = s => String(s || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim();
+  const name = clean($("#fn").value).replace(/\s+/g, " "), mail = clean($("#fe").value), msg = clean($("#fm").value);
+  if ($("#fw").value) { fmsg("Thanks! Your message is on its way.", "ok"); return; }          // honeypot: bots fill the hidden field
+  if (name.length < 2) { fmsg("Please enter your name (at least 2 characters).", "err"); $("#fn").focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) || mail.length > 120) { fmsg("Please enter a valid email address.", "err"); $("#fe").focus(); return; }
+  if (msg.length < 10) { fmsg("Please write a message (at least 10 characters).", "err"); $("#fm").focus(); return; }
+  if (msg.length > 2000) { fmsg("Your message is too long (max 2000 characters).", "err"); $("#fm").focus(); return; }
+  if (/(https?:\/\/[^\s]+[\s\S]*){4,}/i.test(msg)) { fmsg("Please remove some links from your message.", "err"); return; }
+  if (Date.now() - T0 < 3000) { fmsg("Please take a moment to check your message, then send again.", "err"); return; }   // bots submit instantly
+  let log = []; try { log = JSON.parse(localStorage.getItem("rqr-cf") || "[]").filter(t => Date.now() - t < 600000); } catch (x) {}
+  if (log.length >= 3) { fmsg("You have sent several messages recently. Please try again in a few minutes.", "err"); return; }
+  if (!EMAIL) { fmsg("The email address is not set up yet. Please try again later.", "err"); return; }
+  try { log.push(Date.now()); localStorage.setItem("rqr-cf", JSON.stringify(log)); } catch (x) {}
+  fmsg("Opening your email app — press send there to deliver your message.", "ok");
+  location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Message from " + name) + "&body=" + encodeURIComponent(msg + "\n\n— " + name + " (" + mail + ")");
 });
 $("#yr").textContent = new Date().getFullYear();
 
@@ -176,7 +190,7 @@ async function boot() {
       sb.from("projects").select("*").order("created_at", { ascending: false })
     ]);
     if (s.error) console.warn("Could not load portfolio settings:", s.error.message);
-    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); BRAND.cache(BRAND.ok(set.logo_color) ? set.logo_color : ""); BRAND.apply(set.logo_color); }
+    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); CONSENT.setId(set.ga4); BRAND.cacheSite(set.site_color); BRAND.setSite(set.site_color); BRAND.cacheLogo(set.logo_color); BRAND.setLogo(set.logo_color); }
     if (p.error) throw p.error;
     items = p.data || [];
     render();
