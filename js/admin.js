@@ -32,7 +32,7 @@ $("#linkList").onclick = e => { if (e.target.classList.contains("del")) e.target
 async function loadSettings() {
   const { data } = await sb.from("settings").select("*");
   const set = Object.fromEntries((data || []).map(r => [r.key, r.value]));
-  bgLoad(set.bg); siteLoad(set.site_color); logoLoad(set.logo_color);
+  bgLoad(set.bg); heroLoad(set.hero_img); siteLoad(set.site_color); logoLoad(set.logo_color);
   KEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = set[k] || ""; });
   let L = []; try { L = JSON.parse(set.links || "[]"); } catch (e) {}
   if (!L.length && set.links === undefined) [["Instagram", set.instagram], ["Behance", set.behance]].forEach(([l, u]) => u && L.push({ label: l, url: u }));
@@ -110,7 +110,7 @@ async function shrinkProjectImg(f) {
 
 /* ---------- Tabs ---------- */
 function tab(t) {
-  if (!["content", "projects", "bg", "site", "logo"].includes(t)) t = "content";
+  if (!["content", "projects", "hero", "bg", "site", "logo"].includes(t)) t = "content";
   document.querySelectorAll(".card[data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { history.replaceState(null, "", "#" + t); } catch (e) {}
@@ -200,6 +200,60 @@ $("#bgSave").onclick = async () => {
     bgSaved = BG.parse(raw); msg("#bgMsg", "Saved ✓");
   } catch (err) { msg("#bgMsg", err.message || "Save failed"); }
   $("#bgSave").disabled = false;
+};
+
+/* ---------- Hero image (Light / Dark) ---------- */
+let hCur = { light: "", dark: "" }, hSaved = { light: "", dark: "" };
+const H_DEF = "assets/hero.jpg";
+function heroLoad(raw) {
+  hCur = HERO.parse(raw); hSaved = HERO.parse(raw);
+  $("#hgrid").innerHTML = ["dark", "light"].map(t => `<div class="hslot" data-t="${t}"><h3>${t === "dark" ? "Dark Mode" : "Light Mode"}</h3>
+    <div class="hprev" data-theme="${t}"><img alt="" decoding="async"></div>
+    <div class="ctl-row"><label class="fbtn pill ghost">Upload image<input type="file" class="hf" accept="image/*,.avif,.webp,.svg,.gif,.bmp,.heic,.heif,.tif,.tiff"></label><button type="button" class="pill ghost hrm">Remove</button><span class="bgstat"></span></div></div>`).join("");
+  ["dark", "light"].forEach(hShow); msg("#hMsg", "");
+}
+function hShow(t) {
+  const box = document.querySelector(`.hslot[data-t="${t}"]`); if (!box) return;
+  const u = hCur[t], other = hCur[t === "dark" ? "light" : "dark"], src = u || other || H_DEF;
+  box.querySelector("img").src = src;
+  box.querySelector(".bgstat").textContent = u ? "Custom image ✓" : other ? "Using the other Mode's image" : "Default image";
+  box.querySelector(".hrm").hidden = !u;
+}
+async function heroShrink(f) {
+  if (/^image\/(svg\+xml|gif)$/.test(f.type)) { if (f.size > 5 * 1024 * 1024) throw new Error("Image too large (max 5 MB for SVG/GIF)"); return f; }
+  let bmp; try { bmp = await createImageBitmap(f); } catch (e) { throw new Error("This browser cannot read that format. Please use JPG, PNG, WebP or AVIF (HEIC works in Safari)."); }
+  const sc = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, "image/webp", .86));
+  return blob && blob.type === "image/webp" ? blob : await new Promise(r => c.toBlob(r, "image/png"));
+}
+$("#hgrid").addEventListener("change", async e => {
+  if (!e.target.classList.contains("hf")) return;
+  const box = e.target.closest(".hslot"), t = box.dataset.t, f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  const st = box.querySelector(".bgstat"); st.textContent = "Uploading…";
+  try {
+    const file = await heroShrink(f), ext = { "image/webp": "webp", "image/png": "png", "image/gif": "gif", "image/svg+xml": "svg" }[file.type] || "png";
+    const path = `hero/${t}-${Date.now()}.${ext}`;
+    const up = await sb.storage.from(BUCKET).upload(path, file, { cacheControl: "31536000", contentType: file.type || "image/png" });
+    if (up.error) throw up.error;
+    hCur[t] = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; ["dark", "light"].forEach(hShow); msg("#hMsg", "Unsaved changes — press Save images");
+  } catch (err) { st.textContent = err.message || "Upload failed"; }
+});
+$("#hgrid").addEventListener("click", e => {
+  const b = e.target.closest(".hrm"); if (!b) return; hCur[b.closest(".hslot").dataset.t] = ""; ["dark", "light"].forEach(hShow); msg("#hMsg", "Unsaved changes — press Save images");
+});
+$("#hResetAll").onclick = () => { if (!confirm("Go back to the default image for both Modes?")) return; hCur = { light: "", dark: "" }; ["dark", "light"].forEach(hShow); msg("#hMsg", "Unsaved changes — press Save images"); };
+$("#hSave").onclick = async () => {
+  msg("#hMsg", "Saving…"); $("#hSave").disabled = true;
+  try {
+    const raw = JSON.stringify(hCur);
+    const { error } = await sb.from("settings").upsert({ key: "hero_img", value: raw });
+    if (error) throw error;
+    const keep = new Set([hCur.light, hCur.dark]);
+    for (const t of ["light", "dark"]) { const u = hSaved[t]; if (u && !keep.has(u)) await rmFile(u); }
+    hSaved = HERO.parse(raw); HERO.cache(raw); msg("#hMsg", "Saved ✓");
+  } catch (err) { msg("#hMsg", err.message || "Save failed"); }
+  $("#hSave").disabled = false;
 };
 
 /* ---------- Site colour (colour wheel) ---------- */

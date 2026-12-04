@@ -16,7 +16,7 @@ BEFORE YOU GO LIVE (launch checklist)
 A. Replace the placeholder address  https://YOUR-USERNAME.github.io/YOUR-REPO/  with your real site address in these 3 places
    (GitHub: open each file > pencil icon > Ctrl+F to find and replace):
      - index.html  (social preview image: og:image, twitter:image and the JSON-LD block)
-     - sitemap.xml (3 lines)
+     - sitemap.xml (4 lines)
      - robots.txt  (the Sitemap line)
    If you later connect your own domain, use that address instead (keep the trailing /).
 B. Settings > Pages > tick "Enforce HTTPS".

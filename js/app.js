@@ -79,6 +79,7 @@ function paint() {
     el.style.setProperty("--sy", o > 0 ? Math.max(.82, 1 - o * .035) : o < 0 ? .96 : 1);
     el.style.setProperty("--ao", o >= 0 ? Math.min(o, 5) : 9);
     el.style.setProperty("--v", show ? 1 : 0);
+    el.style.setProperty("--z", o >= 0 ? 100 - Math.min(o, 90) : 1);
     el.style.pointerEvents = show ? "" : "none";
     el.classList.toggle("active", on); el.setAttribute("aria-current", on); el.tabIndex = on ? 0 : -1;
     const v = el.querySelector("video.pmedia"); if (v) v.pause(); /* card videos stay paused; the full video plays only when opened */
@@ -190,7 +191,7 @@ async function boot() {
       sb.from("projects").select("*").order("created_at", { ascending: false })
     ]);
     if (s.error) console.warn("Could not load portfolio settings:", s.error.message);
-    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); CONSENT.setId(set.ga4); BRAND.cacheSite(set.site_color); BRAND.setSite(set.site_color); BRAND.cacheLogo(set.logo_color); BRAND.setLogo(set.logo_color); }
+    else { const set = Object.fromEntries((s.data || []).map(r => [r.key, r.value])); applySettings(set); BG.apply(BG.parse(set.bg)); BG.cache(set.bg); HERO.apply(HERO.parse(set.hero_img)); HERO.cache(set.hero_img); CONSENT.setId(set.ga4); BRAND.cacheSite(set.site_color); BRAND.setSite(set.site_color); BRAND.cacheLogo(set.logo_color); BRAND.setLogo(set.logo_color); }
     if (p.error) throw p.error;
     items = p.data || [];
     render();

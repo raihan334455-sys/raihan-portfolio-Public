@@ -13,7 +13,7 @@
 <div class="wide"><button class="pill">Login</button><span class="msg" id="loginMsg"></span></div></form></div>
 
 <div id="panel" hidden>
-<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="site">Site Color</button><button type="button" data-tab="logo">Logo</button></div>
+<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="hero">Hero Image</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="site">Site Color</button><button type="button" data-tab="logo">Logo</button></div>
 <div class="card" data-tab="content"><h2>Website Content</h2><div class="grid">
 <label>Name<input id="s_name"></label><label>Tagline (hero headline)<input id="s_tagline"></label>
 <label class="wide">Intro (hero text)<textarea id="s_intro"></textarea></label>
@@ -37,6 +37,10 @@
 <div class="wide"><button class="pill" id="pSave">Save project</button> <button type="button" class="pill ghost" id="pReset" hidden>Cancel edit</button><span class="msg" id="pMsg"></span></div></form></div>
 
 <div class="card" data-tab="projects"><h2>All Projects</h2><div id="list"></div></div>
+<div class="card" data-tab="hero" hidden><h2>Hero Image</h2>
+<p class="bgnote">Home ও About সেকশনের ছবি এখান থেকে বদলান। <b>Light</b> আর <b>Dark</b> Mode-এর জন্য আলাদা ছবি দিতে পারবেন। JPG, PNG, WebP, AVIF, GIF, SVG, BMP সহ প্রায় সব ফরম্যাট চলে। বড় ছবি নিজে থেকে ছোট হয়ে যায়। একটাই ছবি দিলে দুই Mode-এই সেটা দেখাবে, কিছু না দিলে আগের ডিফল্ট ছবি থাকবে। সাইটে দেখাতে <b>Save images</b> চাপুন।</p>
+<div class="hgrid" id="hgrid"></div>
+<div class="bgbar"><button type="button" class="pill" id="hSave">Save images</button><button type="button" class="pill ghost" id="hResetAll">Reset to default</button><span class="msg" id="hMsg"></span></div></div>
 <div class="card" data-tab="site" hidden><h2>Site Color</h2>
 <p class="bgnote">কালার হুইলে যেকোনো জায়গায় ক্লিক বা টেনে রং বাছুন, পুরো ওয়েবসাইটের রং (বাটন, হাইলাইট, গ্লো, ব্যাকগ্রাউন্ডের আভা, Dark ও Light দুই Mode) বদলে যাবে। এই পেজও সঙ্গে সঙ্গে নতুন রঙে দেখাবে। সাইটে প্রয়োগ করতে <b>Save color</b> চাপুন।</p>
 <div class="sirow"><div class="wheel" id="siWheel"><canvas id="siCanvas" width="460" height="460"></canvas><div class="wm" id="siMark"></div></div>
@@ -58,5 +62,5 @@
 <div class="bgbar"><button type="button" class="pill" id="bgSave">Save backgrounds</button><button type="button" class="pill ghost" id="bgResetAll">Reset all</button><span class="msg" id="bgMsg"></span></div></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/bg.js"></script><script src="js/admin.js"></script>
+<script src="js/config.js"></script><script src="js/bg.js"></script><script src="js/hero.js"></script><script src="js/admin.js"></script>
 </body></html>
