@@ -247,3 +247,44 @@ body.ex-open{overflow:hidden}
 .pirow{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end;margin-bottom:12px}.pirow>label{display:grid;gap:6px;font-size:12px;color:var(--muted)}.pirow .piShow{display:flex;align-items:center;gap:8px;padding-bottom:14px;white-space:nowrap}.card .pirow .piShow input{width:auto}
 
 .v2 .links{display:none}
+.v2 .about{grid-template-columns:1fr 1fr}
+@media(max-width:900px){.v2 .about{grid-template-columns:1fr}}
+
+/* ===== Admin dashboard (sidebar layout) — uses the same colour variables as the website, so Site Color + Logo change it too ===== */
+body.adm{background:var(--bg);color:var(--text);min-height:100vh}
+.adm-top{position:sticky;top:0;z-index:40;height:62px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 max(18px,2.2vw);background:linear-gradient(100deg,var(--c5),var(--dk1));border-bottom:1px solid var(--line);color:#fff}
+.adm-brand{display:flex;align-items:center;gap:12px;color:#fff;font:600 15px 'Space Grotesk',sans-serif;letter-spacing:.04em}.adm-brand .logo{width:30px;height:30px;background:#fff}.adm-brand em{font-style:normal;font-size:11px;letter-spacing:.18em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#ffffff26}
+.adm-act{display:flex;align-items:center;gap:10px}.adm-act .pill.ghost{color:#fff;border:1px solid #ffffff55;background:#ffffff14}.adm-act .theme-btn{border-color:#ffffff55;color:#fff;background:#ffffff14}.pill.sm{padding:9px 16px;font-size:12px}
+.adm-body{display:grid;grid-template-columns:260px 1fr;align-items:start;min-height:calc(100vh - 62px)}
+body.adm:not(.in) .adm-body{grid-template-columns:1fr}body.adm:not(.in) .adm-side,body.adm:not(.in) .adm-act .pill:not(#logout){display:none}
+.adm-side{position:sticky;top:62px;height:calc(100vh - 62px);overflow:auto;padding:22px 14px;background:linear-gradient(180deg,var(--card-solid),var(--bg));border-right:1px solid var(--line)}
+.adm-prof{display:grid;justify-items:center;gap:6px;text-align:center;padding:6px 8px 20px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.adm-prof .av{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--c3),var(--c5));box-shadow:0 10px 30px var(--glow)}.adm-prof .av .logo{width:46px;height:46px;background:var(--on-accent,#fff)}
+.adm-prof b{font:600 15px 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.08em}.adm-prof small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.adm-nav{display:grid;gap:4px}.adm-nav button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:none;color:var(--muted);padding:13px 14px;border-radius:12px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;position:relative;transition:.2s}
+.adm-nav button svg{flex:none;opacity:.9}.adm-nav button:hover{background:var(--hover-tint);color:var(--text)}
+.adm-nav button.on{background:linear-gradient(135deg,var(--c3),var(--c4));color:var(--on-accent,#fff);box-shadow:0 8px 24px var(--glow)}
+.adm-main{padding:28px max(18px,2.4vw) 60px;min-width:0;max-width:1180px;width:100%}
+body.adm:not(.in) .adm-main{max-width:520px;margin:6vh auto}
+.adm-head h1{margin:0;font:700 clamp(1.6rem,3vw,2.2rem)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.03em}.adm-head p{margin:6px 0 22px;color:var(--muted);font-size:14px}
+body.adm .card{border-radius:18px;margin-bottom:20px}
+body.adm .card h3{margin:0 0 14px;font:600 16px 'Space Grotesk',sans-serif}
+.ov-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:20px}
+.sc{border-radius:18px;overflow:hidden;padding:0;color:#fff;background:var(--card-solid);border:1px solid var(--line)}
+.sc h4{margin:0;padding:14px 18px;font:600 11px 'Space Grotesk',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.sc .num{padding:26px 18px 8px;font:700 clamp(2.2rem,4vw,3rem)/1 'Space Grotesk',sans-serif;letter-spacing:-.03em;color:#fff}.sc small{display:block;padding:0 18px 20px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffffffcc}
+.sc1 .num,.sc1 small,.sc2 .num,.sc2 small,.sc3 .num,.sc3 small{position:relative}
+.sc1{background:linear-gradient(160deg,var(--card-solid) 0 16%,transparent 16%),linear-gradient(135deg,var(--c3),var(--c4))}.sc2{background:linear-gradient(160deg,var(--card-solid) 0 16%,transparent 16%),linear-gradient(135deg,var(--c4),var(--c5))}.sc3{background:linear-gradient(160deg,var(--card-solid) 0 16%,transparent 16%),linear-gradient(135deg,var(--c5),var(--dk1))}
+.sc1 .num,.sc1 small{color:var(--on-accent,#fff)}
+.ov-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:20px}.ov-grid .card{margin:0}
+.rr{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.rr span{color:var(--muted);text-align:right}.ov-more{margin:16px 0 0}
+.ov-done{display:flex;align-items:center;gap:26px;flex-wrap:wrap}.donut{position:relative;width:150px;height:150px;flex:none}.donut svg{transform:rotate(-90deg)}.dn-bg,.dn-fg{fill:none;stroke-width:11}.dn-bg{stroke:var(--line)}.dn-fg{stroke:var(--c3);stroke-linecap:round;transition:stroke-dasharray .8s}
+.dn-t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.dn-t b{font:700 28px 'Space Grotesk',sans-serif}.dn-t small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bars{flex:1;min-width:180px;display:grid;gap:16px}.bars>div{display:grid;grid-template-columns:78px 1fr 42px;align-items:center;gap:10px;font-size:12px}.bars span{color:var(--muted)}.bars i{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.bars u{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--c3),var(--c2));transition:width .8s}.bars em{font-style:normal;font-weight:700;text-align:right}
+.qa{display:flex;gap:10px;flex-wrap:wrap}.qa .pill{text-decoration:none}
+@media(max-width:1000px){.ov-grid{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .adm-body{display:block}.adm-side{position:sticky;top:62px;z-index:30;height:auto;padding:8px 10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);background:var(--card-solid)}.adm-prof{display:none}
+  .adm-nav{display:flex;gap:6px}.adm-nav button{width:auto;white-space:nowrap;padding:10px 14px;gap:10px}.adm-nav button svg{width:18px;height:18px}
+  .ov-stats{grid-template-columns:1fr}.adm-act .pill:not(#logout){display:none}.adm-brand em{display:none}
+}

@@ -1,19 +1,35 @@
 <!doctype html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Admin — RAIHAN RQR</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"><script src="js/theme.js"></script><script src="js/brand.js"></script><link rel="stylesheet" href="css/style.css"></head><body>
-<div class="wrap">
-<div class="top"><a class="brand" href="index.html"><i></i>← Website</a><div class="nav-r"><button type="button" class="theme-btn" data-theme-toggle aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button><button class="pill ghost" id="logout" hidden>Logout</button></div></div>
-
+<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests"><script src="js/theme.js"></script><script src="js/brand.js"></script><link rel="stylesheet" href="css/style.css"></head><body class="adm">
+<header class="adm-top"><a class="adm-brand" href="index.html" target="_blank" rel="noopener"><span class="logo" role="img" aria-label="Logo"></span><b>RAIHAN RQR</b><em>Admin</em></a>
+<div class="adm-act"><a class="pill ghost sm" href="index.html" target="_blank" rel="noopener">View site</a><button type="button" class="theme-btn" data-theme-toggle aria-label="Switch theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button><button class="pill ghost sm" id="logout" hidden>Logout</button></div></header>
+<div class="adm-body">
+<aside class="adm-side"><div class="adm-prof"><div class="av"><span class="logo"></span></div><b id="admName">Admin</b><small id="admMail"></small></div>
+<nav class="adm-nav" id="tabs" aria-label="Admin sections"><button type="button" data-tab="overview"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Overview</span></button><button type="button" data-tab="content"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Website Content</span></button><button type="button" data-tab="projects"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Projects</span></button><button type="button" data-tab="hero"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg><span>Hero Image</span></button><button type="button" data-tab="bg"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Theme Background</span></button><button type="button" data-tab="personal"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Personal Info</span></button><button type="button" data-tab="site"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><span>Site Color</span></button><button type="button" data-tab="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Logo</span></button></nav></aside>
+<main class="adm-main">
+<div class="adm-head"><h1 id="admTitle">Overview</h1><p id="admSub"></p></div>
 <div class="card" id="login"><h2>Admin Login</h2><form id="loginForm" class="grid">
 <label class="wide">Email<input id="em" type="email" required autocomplete="username"></label>
 <label class="wide">Password<input id="pw" type="password" required autocomplete="current-password"></label>
 <div class="wide"><button class="pill">Login</button><span class="msg" id="loginMsg"></span></div></form></div>
-
 <div id="panel" hidden>
-<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="hero">Hero Image</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="site">Site Color</button><button type="button" data-tab="personal">Personal Info</button><button type="button" data-tab="logo">Logo</button></div>
+<div class="ov" data-tab="overview">
+<div class="ov-stats">
+<div class="sc sc1"><h4>Projects</h4><div class="num" id="dProj">0</div><small>Published on your site</small></div>
+<div class="sc sc2"><h4>Services</h4><div class="num" id="dSvc">0</div><small>Listed in Services</small></div>
+<div class="sc sc3"><h4>Skills</h4><div class="num" id="dSkl">0</div><small>Tools you work with</small></div>
+</div>
+<div class="ov-grid">
+<div class="card"><h3>Recent projects</h3><div id="dRecent"></div><p class="ov-more"><button type="button" class="pill ghost sm" data-go="projects">Manage projects</button></p></div>
+<div class="card"><h3>Profile completeness</h3>
+<div class="ov-done"><div class="donut"><svg viewBox="0 0 120 120" width="150" height="150"><circle cx="60" cy="60" r="52" class="dn-bg"/><circle cx="60" cy="60" r="52" class="dn-fg" id="dnFg" stroke-dasharray="0 327"/></svg><div class="dn-t"><b id="dnPct">0%</b><small>complete</small></div></div>
+<div class="bars"><div><span>Content</span><i><u id="bC"></u></i><em id="bCp">0%</em></div><div><span>Projects</span><i><u id="bP"></u></i><em id="bPp">0%</em></div><div><span>Setup</span><i><u id="bS"></u></i><em id="bSp">0%</em></div></div></div></div>
+</div>
+<div class="card"><h3>Quick actions</h3><div class="qa"><button type="button" class="pill" data-go="projects">Add a project</button><button type="button" class="pill ghost" data-go="content">Edit website text</button><button type="button" class="pill ghost" data-go="site">Change site color</button><button type="button" class="pill ghost" data-go="hero">Change hero image</button><a class="pill ghost" href="index.html" target="_blank" rel="noopener">View website</a></div></div>
+</div>
 <div class="card" data-tab="content"><h2>Website Content</h2><div class="grid">
 <label>Name<input id="s_name"></label><label>Tagline (hero headline)<input id="s_tagline"></label>
 <label class="wide">Intro (hero text)<textarea id="s_intro"></textarea></label>
@@ -64,7 +80,8 @@
 <p class="bgnote">প্রতিটি Section-এর জন্য আলাদা ব্যাকগ্রাউন্ড ছবি দিন। Light ও Dark Theme-এর জন্য আলাদা ছবি ও সেটিংস থাকবে। ছবি না দিলে Default ব্যাকগ্রাউন্ড থাকবে। পরিবর্তন সাইটে দেখাতে নিচে <b>Save backgrounds</b> চাপুন।</p>
 <div id="bgList"></div>
 <div class="bgbar"><button type="button" class="pill" id="bgSave">Save backgrounds</button><button type="button" class="pill ghost" id="bgResetAll">Reset all</button><span class="msg" id="bgMsg"></span></div></div>
-</div></div>
+</div>
+</main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script><script src="js/bg.js"></script><script src="js/hero.js"></script><script src="js/admin.js"></script>
 </body></html>

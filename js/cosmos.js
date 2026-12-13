@@ -108,8 +108,8 @@
     loadMe();
   }
   function heroSrc() {
-    const imgs = [...document.querySelectorAll(".abvis img")]; const vis = imgs.find(i => getComputedStyle(i).display !== "none" && i.currentSrc);
-    return vis ? vis.currentSrc : (imgs[0] && imgs[0].currentSrc) || "";
+    const imgs = [...document.querySelectorAll(".hvis img")], vis = imgs.find(i => getComputedStyle(i).display !== "none" && i.getAttribute("src"));
+    const i = vis || imgs[0]; return i && i.getAttribute("src") ? i.src : "";
   }
   let lastSrc = "";
   function loadMe() {

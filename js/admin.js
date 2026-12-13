@@ -6,8 +6,12 @@ const BUCKET = "media", KEYS = ["name", "tagline", "intro", "bio", "email", "ga4
 let sb, items = [], editId = null;
 
 function show(on) {
-  $("#login").hidden = on; $("#panel").hidden = !on; $("#logout").hidden = !on;
-  if (on) { loadSettings(); loadProjects(); tab(location.hash.slice(1)); }
+  $("#login").hidden = on; $("#panel").hidden = !on; $("#logout").hidden = !on; document.body.classList.toggle("in", on);
+  $("#admTitle").parentElement.hidden = !on;
+  if (on) {
+    loadSettings(); loadProjects(); tab(location.hash.slice(1));
+    try { sb.auth.getSession().then(r => { const u = r && r.data && r.data.session && r.data.session.user; $("#admMail").textContent = (u && u.email) || ""; }); } catch (e) {}
+  }
 }
 async function init() {
   if (!CFG.ok) { msg("#loginMsg", "Add your Supabase URL and key in js/config.js first."); return; }
@@ -32,6 +36,7 @@ $("#linkList").onclick = e => { if (e.target.classList.contains("del")) e.target
 async function loadSettings() {
   const { data } = await sb.from("settings").select("*");
   const set = Object.fromEntries((data || []).map(r => [r.key, r.value]));
+  D.set = set; dash();
   bgLoad(set.bg); heroLoad(set.hero_img); piLoad(set.personal); siteLoad(set.site_color); logoLoad(set.logo_color);
   KEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = set[k] || ""; });
   let L = []; try { L = JSON.parse(set.links || "[]"); } catch (e) {}
@@ -48,7 +53,7 @@ $("#saveS").onclick = async () => {
 
 async function loadProjects() {
   const { data } = await sb.from("projects").select("*").order("created_at", { ascending: false });
-  items = data || [];
+  items = data || []; dash();
   $("#list").innerHTML = items.map(p => `<div class="row"><div class="l">${
     p.media_type === "video" ? `<video src="${esc(p.media_url)}" muted></video>` : p.media_url ? `<img src="${esc(p.media_url)}" alt="">` : ""
   }<span><b>${esc(p.title)}</b><br><small>${esc(p.category)}</small></span></div><span><button data-e="${p.id}">Edit</button><button class="del" data-d="${p.id}">Delete</button></span></div>`).join("") || "<p>No projects yet.</p>";
@@ -109,11 +114,14 @@ async function shrinkProjectImg(f) {
 }
 
 /* ---------- Tabs ---------- */
+const TITLES = { overview: ["Overview", "Your portfolio at a glance"], content: ["Website Content", "Text, services, skills and links shown on the site"], projects: ["Projects", "Add, edit and remove your work"], hero: ["Hero Image", "Different pictures for Light and Dark mode"], bg: ["Theme Background", "Section backgrounds for Light and Dark mode"], personal: ["Personal Info", "Details shown in the About section"], site: ["Site Color", "One colour wheel re-themes the whole website"], logo: ["Logo", "Logo colour for the site and browser tab"] };
 function tab(t) {
-  if (!["content", "projects", "hero", "bg", "personal", "site", "logo"].includes(t)) t = "content";
-  document.querySelectorAll(".card[data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
+  if (!TITLES[t]) t = "overview";
+  document.querySelectorAll("#panel [data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $("#admTitle").textContent = TITLES[t][0]; $("#admSub").textContent = TITLES[t][1];
   try { history.replaceState(null, "", "#" + t); } catch (e) {}
+  window.scrollTo({ top: 0 });
 }
 $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); };
 
@@ -363,4 +371,22 @@ $("#piSave").onclick = async () => {
   } catch (err) { msg("#piMsg", err.message || "Save failed"); }
   $("#piSave").disabled = false;
 };
+
+/* ---------- Overview dashboard ---------- */
+const D = { set: {} };
+const dlines = s => String(s || "").split("\n").map(x => x.trim()).filter(Boolean);
+function dash() {
+  const s = D.set || {}, p = items || [];
+  $("#dProj").textContent = p.length; $("#dSvc").textContent = dlines(s.services).length; $("#dSkl").textContent = dlines(s.skills).length;
+  $("#admName").textContent = s.name || "Admin";
+  $("#dRecent").innerHTML = p.slice(0, 5).map(x => `<div class="rr"><b>${esc(x.title)}</b><span>${esc(x.category || "")}${x.client ? " · " + esc(x.client) : ""}</span></div>`).join("") || '<p class="bgstat">No projects yet. Add your first one.</p>';
+  const content = [s.name, s.tagline, s.intro, s.bio, s.email, s.role, s.location, s.avail, s.stats, s.services, s.skills];
+  const cP = Math.round(content.filter(v => String(v || "").trim()).length / content.length * 100), pP = Math.min(100, Math.round(p.length / 6 * 100));
+  let links = []; try { links = JSON.parse(s.links || "[]"); } catch (e) {}
+  const setup = [links.length > 0, !!s.hero_img, !!s.personal, !!(s.site_color || s.logo_color), !!String(s.ga4 || "").trim()], sP = Math.round(setup.filter(Boolean).length / setup.length * 100);
+  const tot = Math.round((cP + pP + sP) / 3);
+  [["bC", cP], ["bP", pP], ["bS", sP]].forEach(([k, v]) => { $("#" + k).style.width = v + "%"; $("#" + k + "p").textContent = v + "%"; });
+  $("#dnFg").setAttribute("stroke-dasharray", (tot / 100 * 326.7).toFixed(1) + " 327"); $("#dnPct").textContent = tot + "%";
+}
+$("#panel").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) tab(g.dataset.go); });
 init();

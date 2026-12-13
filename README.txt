@@ -37,6 +37,8 @@ G. Show up on Google when people search your name (takes days to weeks, no one c
 H. Personal information (About section): Admin > Personal Info. Edit each line and use the "Show" tick to hide any line from the public site.
 I. The home page hero is a 3D "constellation" (drag to rotate, click a light). It loads three.js from cdnjs; if WebGL or the script is unavailable the normal hero image is shown instead.
 
+J. The admin panel (admin.html) is a dashboard with a side menu: Overview, Website Content, Projects, Hero Image, Theme Background, Personal Info, Site Color, Logo. It uses the same colours as the website, so Site Color and Logo change it too.
+
 Notes
 - The free Supabase plan has storage and file size limits; compress big videos before uploading. Project images are compressed automatically.
 - The publishable key is meant to be public; only the logged-in admin can write. Never put a "secret" / "service_role" key in any file.
