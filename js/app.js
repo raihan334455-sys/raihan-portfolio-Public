@@ -26,7 +26,7 @@ function applySettings(set) {
   $("#tagline").innerHTML = n > 0 ? esc(w.slice(0, -n).join(" ")) + " <em>" + esc(w.slice(-n).join(" ")) + "</em>" : esc(w.join(" "));
   $("#intro").textContent = g("intro"); $("#bio").textContent = g("bio");
   $("#availChip").textContent = g("avail"); $("#iAvail").textContent = g("avail");
-  EMAIL = set.email || "";
+  EMAIL = set.email || "raihan334455@gmail.com";
   $("#iEmailRow").hidden = !EMAIL; $("#iEmail").textContent = EMAIL;
   $("#iLocRow").hidden = !set.location; $("#iLoc").textContent = set.location || "";
 
@@ -41,9 +41,12 @@ function applySettings(set) {
   if (set.links !== undefined) { try { extra = JSON.parse(set.links).map(x => [x.label, x.url]); } catch (e) {} }
   else extra = [["Instagram", set.instagram], ["Behance", set.behance]];
   const links = [["Email", EMAIL && "mailto:" + EMAIL], ...extra].filter(l => l[1]);
+  ldUpdate(extra.map(x => x[1]).filter(u => /^https?:\/\//i.test(u)));
+  const P = personalOf(set); renderPersonal(P);
+  CD.name = NAME; CD.services = lines(g("services")).map(s => s[0]); CD.skills = lines(g("skills")).map(s => s[0]); CD.links = links.filter(l => !/^mailto:/i.test(l[1])).map(l => [l[0], safe(l[1])]).concat(EMAIL ? [["Email", "mailto:" + EMAIL]] : []); pushCosmos();
   const ic = links.map(([n, u]) => { const h = safe(u); return `<a href="${esc(h)}" title="${esc(n)}" aria-label="${esc(n)}" target="_blank" rel="noopener"><i class="${icon(n, h)}"></i></a>`; }).join("");
   ["#heroLinks", "#contactLinks", "#footLinks"].forEach(s => $(s).innerHTML = ic);
-  $("#cInfo").innerHTML = [[EMAIL, "fa-regular fa-envelope", "Email"], [set.location, "fa-solid fa-location-dot", "Location"], [g("avail"), "fa-regular fa-clock", "Status"]].filter(x => x[0]).map(x => `<div class="ci"><i class="${x[1]}"></i><div><small>${x[2]}</small>${esc(x[0])}</div></div>`).join("");
+  $("#cInfo").innerHTML = [[EMAIL, "fa-regular fa-envelope", "Email"], [P.phone.show && P.phone.v, "fa-solid fa-phone", "Phone"], [set.location, "fa-solid fa-location-dot", "Location"], [g("avail"), "fa-regular fa-clock", "Status"]].filter(x => x[0]).map(x => `<div class="ci"><i class="${x[1]}"></i><div><small>${x[2]}</small>${esc(x[0])}</div></div>`).join("");
   observe();
 }
 
@@ -54,6 +57,7 @@ function render(keep) {
   $("#filters").innerHTML = cats.map(c => `<button class="filter ${c === active ? "active" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const list = items.filter(p => active === "All" || p.category === active);
   shownList = list; cur = Math.min(cur, Math.max(0, list.length - 1));
+  CD.projects = items.map(p => p.title); pushCosmos();
   const pc = $("#pcount"); pc.hidden = !items.length; pc.innerHTML = `<b>${String(list.length).padStart(2, "0")}</b> ${list.length === 1 ? "project" : "projects"}`;
   const g = $("#projectGrid"); g.classList.toggle("deck-empty", !list.length);
   g.innerHTML = list.map((p, i) => {
@@ -154,6 +158,63 @@ addEventListener("scroll", () => {
   sections.forEach(a => a.classList.toggle("on", a.getAttribute("href") === cur));
 }, { passive: true });
 $("#filters").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) { active = b.dataset.c; render(); } });
+
+/* Search-engine structured data (Person + WebSite). Built here so it always uses the real address and the social links saved in Admin. */
+function ldUpdate(same) {
+  const base = location.origin + location.pathname.replace(/index\.html$/, ""), nm = (NAME || "RAIHAN RQR").trim();
+  const title = nm.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  const alt = [...new Set([nm, title, title.replace(/\bRqr\b/, "RQR"), nm.toLowerCase()])].filter(x => x !== nm);
+  const data = { "@context": "https://schema.org", "@graph": [
+    { "@type": "Person", "@id": base + "#person", name: nm, alternateName: alt, jobTitle: "Creative Designer", url: base, image: base + "assets/og-image.jpg", sameAs: [...new Set(same)] },
+    { "@type": "WebSite", "@id": base + "#website", name: nm, alternateName: alt, url: base, publisher: { "@id": base + "#person" } } ] };
+  let s = document.getElementById("ld");
+  if (!s) { s = document.createElement("script"); s.type = "application/ld+json"; s.id = "ld"; document.head.appendChild(s); }
+  s.textContent = JSON.stringify(data);
+}
+
+/* ---------- Personal information (editable in Admin > Personal Info) ---------- */
+const PERSONAL = [["phone", "Mobile", "01914272768"], ["father", "Father's name", "Md. Belayet"], ["mother", "Mother's name", "Rashida Begum"], ["address", "Permanent address", "Badolkathi, Bashonda, Jalokathi, Jalokathi"],
+  ["dob", "Date of birth", "23 October, 1997"], ["religion", "Religion", "Islam"], ["blood", "Blood group", "B(+)"], ["gender", "Gender", "Male"], ["nationality", "Nationality", "Bangladeshi (by birth)"]];
+function personalOf(set) {
+  let s = {}; try { s = JSON.parse(set.personal || "{}") || {}; } catch (e) {}
+  const o = {}; PERSONAL.forEach(([k, l, d]) => { const x = s[k] || {}; o[k] = { label: l, v: typeof x.v === "string" ? x.v.trim() : d, show: x.s === undefined ? true : !!x.s }; }); return o;
+}
+function renderPersonal(P) {
+  const row = (l, v) => `<div class="pi-i"><span>${esc(l)}</span><b>${v}</b></div>`, out = [];
+  PERSONAL.forEach(([k]) => {
+    const p = P[k]; if (!p.show || !p.v) return;
+    if (k === "phone") { out.push(row(p.label, `<a href="tel:${esc(p.v.replace(/[^\d+]/g, ""))}">${esc(p.v)}</a>`)); if (EMAIL) out.push(row("Email", `<a href="mailto:${esc(EMAIL)}">${esc(EMAIL)}</a>`)); }
+    else out.push(row(p.label, esc(p.v)));
+  });
+  $("#piCard").hidden = !out.length; $("#piGrid").innerHTML = out.join("");
+}
+
+/* ---------- Constellation + Explore menu data ---------- */
+const CD = { name: "", services: [], skills: [], projects: [], links: [], key: "" };
+let cpT = 0;
+function pushCosmos() {
+  clearTimeout(cpT); cpT = setTimeout(() => {
+    const key = JSON.stringify([CD.name, CD.services, CD.skills, CD.projects, CD.links]); if (key === CD.key) return; CD.key = key;
+    if (window.COSMOS) COSMOS.update({ name: CD.name, services: CD.services, skills: CD.skills, projects: CD.projects, links: CD.links }); buildExplore();
+  }, 60);
+}
+window.APP = { goProject(i) { active = "All"; render(false); go(i, false); const el = $("#projects"); if (el) el.scrollIntoView({ behavior: "smooth" }); } };
+function buildExplore() {
+  const box = $("#exGrid"); if (!box) return;
+  const sec = [["about", "About"], ["services", "Services"], ["skills", "Skills"], ["projects", "Projects"], ["contact", "Contact"]];
+  box.innerHTML = `<div><h3>Explore</h3>${sec.map(([id, l], i) => `<a href="#${id}" data-x><em>0${i + 1}</em>${l}</a>`).join("")}<a href="projects.html"><em>&nearr;</em>All projects</a></div>`
+    + (CD.projects.length ? `<div><h3>Projects</h3>${CD.projects.map((p, i) => `<button type="button" data-p="${i}">${esc(p)}</button>`).join("")}</div>` : "")
+    + (CD.services.length ? `<div><h3>Services</h3>${CD.services.map(s => `<a href="#services" data-x>${esc(s)}</a>`).join("")}</div>` : "")
+    + `<div><h3>Say hello</h3>${CD.links.map(l => `<a href="${esc(l[1])}" ${/^https?:/i.test(l[1]) ? 'target="_blank" rel="noopener"' : ""}>${esc(l[0])}</a>`).join("")}</div>`;
+}
+(function exploreUi() {
+  const ex = $("#explore"), btn = $("#exploreBtn"); if (!ex || !btn) return; let from = null;
+  const open = () => { from = document.activeElement; ex.hidden = false; document.body.classList.add("ex-open"); $("#exClose").focus(); };
+  const close = () => { ex.hidden = true; document.body.classList.remove("ex-open"); if (from) from.focus({ preventScroll: true }); };
+  btn.addEventListener("click", open); $("#exClose").addEventListener("click", close);
+  ex.addEventListener("click", e => { if (e.target === ex) return close(); if (e.target.closest("[data-x]")) close(); const p = e.target.closest("[data-p]"); if (p) { close(); window.APP.goProject(+p.dataset.p); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !ex.hidden) close(); });
+})();
 const T0 = Date.now();
 function fmsg(t, cls) { const el = $("#fstat"); el.textContent = t || ""; el.className = "fstat" + (cls ? " " + cls : ""); }
 $("#cform").addEventListener("submit", e => {

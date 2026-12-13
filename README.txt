@@ -26,6 +26,17 @@ D. Submit https://<your-address>/sitemap.xml in Google Search Console.
 E. Read privacy.html and terms.html once and edit anything that is not true for you.
 F. Test the 404 page (open any wrong address on your site) and the contact form.
 
+G. Show up on Google when people search your name (takes days to weeks, no one can promise a rank):
+     1. Go to search.google.com/search-console > Add property > "URL prefix" > paste your site address.
+     2. Verify with "HTML file": download the file Google gives you and upload it to the main folder next to index.html, then press Verify.
+     3. Sitemaps > add  sitemap.xml  > Submit.
+     4. URL inspection > paste your home address > "Request indexing".
+     5. Put your site link in your Facebook / Instagram / YouTube bios and add those profile links in Admin so Google connects them to your name.
+     6. Search  site:your-address  on Google to see whether the site is indexed.
+
+H. Personal information (About section): Admin > Personal Info. Edit each line and use the "Show" tick to hide any line from the public site.
+I. The home page hero is a 3D "constellation" (drag to rotate, click a light). It loads three.js from cdnjs; if WebGL or the script is unavailable the normal hero image is shown instead.
+
 Notes
 - The free Supabase plan has storage and file size limits; compress big videos before uploading. Project images are compressed automatically.
 - The publishable key is meant to be public; only the logged-in admin can write. Never put a "secret" / "service_role" key in any file.

@@ -35,13 +35,13 @@
   function css(hex) {
     const { H, f, Sv } = params(hex);
     const h = (s, l, a = 1) => `hsla(${H},${Math.round(clamp(s, 0, 1) * 100)}%,${+(l * 100).toFixed(1)}%,${a})`;
-    const c2 = h(Sv, .66), c3 = h(Sv, .5), c4 = h(Sv * .67, .47), c5 = h(Sv, .25), bg = h(.78 * f, .018);
-    const shared = `--c2:${c2};--c3:${c3};--c4:${c4};--c5:${c5};--c1:${h(f, .96)};--c3-67:${h(Sv, .5, .67)};--c3-10:${h(Sv, .5, .1)};--c2-12:${h(Sv, .66, .12)};--c3-27:${h(Sv, .5, .27)};--dk1:${h(.7 * f, .07)};--dk2:${bg};--hrot:${H}deg;--hsat:${f.toFixed(2)};--on-accent:${onAccent(H, Sv, .5)};`;
-    const dark = `html:root,html[data-theme=dark],html [data-theme=dark]{${shared}--bg:${bg};--text:${h(f, .96)};--muted:${h(.31 * f, .76)};--line:${h(Sv, .66, .18)};--accent:${c2};` +
-      `--g1:${h(Sv, .25, .6)};--g2:${h(Sv * .67, .47, .15)};--grid:${h(Sv, .66, .043)};--nav-bg:${h(.78 * f, .018, .8)};--glow:${h(Sv, .5, .33)};--glow2:${h(Sv, .66, .67)};--hover-tint:${h(Sv, .66, .13)};` +
-      `--card:linear-gradient(145deg,${h(.6 * f, .075, .8)},${h(.6 * f, .035, .8)});--card-glow:${h(Sv, .5, .2)};--hero-bg:linear-gradient(135deg,${h(.7 * f, .07, .85)},${bg});` +
-      `--hero-shadow:0 0 60px ${h(Sv, .25, .4)},inset 0 0 70px ${h(Sv, .25, .2)};--tag-bg:${h(Sv, .25, .2)};--chip-bg:${h(.6 * f, .04, .53)};--thumb-bg:linear-gradient(135deg,${c5},${h(.7 * f, .06)});` +
-      `--input-bg:${h(.6 * f, .025)};--card-solid:${h(.6 * f, .05)};--em-shadow:drop-shadow(0 0 18px ${h(Sv, .5, .4)});--hvis-shadow:drop-shadow(0 0 40px ${h(Sv, .5, .47)})}`;
+    const c2 = h(Sv, .66), c3 = h(Sv, .5), c4 = h(Sv * .67, .47), c5 = h(Sv, .25), bg = h(.07 * f, .08);
+    const shared = `--c2:${c2};--c3:${c3};--c4:${c4};--c5:${c5};--c1:${h(f, .96)};--c3-67:${h(Sv, .5, .67)};--c3-10:${h(Sv, .5, .1)};--c2-12:${h(Sv, .66, .12)};--c3-27:${h(Sv, .5, .27)};--dk1:${h(.07 * f, .125)};--dk2:${bg};--hrot:${H}deg;--hsat:${f.toFixed(2)};--on-accent:${onAccent(H, Sv, .5)};`;
+    const dark = `html:root,html[data-theme=dark],html [data-theme=dark]{${shared}--bg:${bg};--text:${h(.1 * f, .95)};--muted:${h(.07 * f, .67)};--line:rgba(255,255,255,.11);--accent:${c2};` +
+      `--g1:${h(Sv, .25, .6)};--g2:${h(Sv * .67, .47, .15)};--grid:rgba(255,255,255,.03);--nav-bg:${h(.07 * f, .08, .8)};--glow:${h(Sv, .5, .33)};--glow2:${h(Sv, .66, .67)};--hover-tint:${h(Sv, .66, .13)};` +
+      `--card:linear-gradient(145deg,${h(.07 * f, .125, .8)},${h(.07 * f, .095, .8)});--card-glow:${h(Sv, .5, .2)};--hero-bg:linear-gradient(135deg,${h(.07 * f, .125, .85)},${bg});` +
+      `--hero-shadow:0 0 60px ${h(Sv, .25, .4)},inset 0 0 70px ${h(Sv, .25, .2)};--tag-bg:${h(Sv, .25, .2)};--chip-bg:${h(.07 * f, .125, .8)};--thumb-bg:linear-gradient(135deg,${c5},${h(.07 * f, .095)});` +
+      `--input-bg:${h(.07 * f, .065)};--card-solid:${h(.07 * f, .11)};--em-shadow:drop-shadow(0 0 18px ${h(Sv, .5, .4)});--hvis-shadow:drop-shadow(0 0 40px ${h(Sv, .5, .47)})}`;
     const light = `html[data-theme=light],html [data-theme=light]{--c2:${h(Sv, .55)};--c3:${h(Sv, .45)};--on-accent:${onAccent(H, Sv, .45)};--bg:${h(.07 * f, .96)};--text:${h(.22 * f, .095)};--muted:${h(.08 * f, .39)};--line:${h(Sv * .67, .47, .19)};--accent:${accentFor(H, Sv * .7, hslHex(H, .07 * f, .96))};` +
       `--g1:${h(Sv, .66, .15)};--g2:${h(f, .96, .6)};--grid:${h(Sv * .67, .47, .05)};--glow:${h(Sv, .5, .2)};--glow2:${h(Sv, .5, .4)};--hover-tint:${h(Sv, .66, .09)};` +
       `--card:linear-gradient(145deg,#ffffff,${h(.43 * f, .976)});--card-glow:${h(Sv * .67, .47, .19)};--hero-bg:linear-gradient(135deg,#ffffff,${h(f, .96)});--hero-shadow:0 20px 60px ${h(Sv * .67, .47, .12)};` +
@@ -79,6 +79,7 @@
     const c = effLogo(); document.documentElement.style.setProperty("--logo", c);
     if (c !== DEF) setIcon(c);
     const m = document.querySelector('meta[name="theme-color"]');
+    window.dispatchEvent(new Event("themechange"));
     if (m) m.setAttribute("content", document.documentElement.dataset.theme === "light" ? "#ffffff" : getComputedStyle(document.documentElement).getPropertyValue("--c5").trim() || "#7F0000");
   }
   window.BRAND = {

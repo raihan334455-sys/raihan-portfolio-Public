@@ -32,7 +32,7 @@ $("#linkList").onclick = e => { if (e.target.classList.contains("del")) e.target
 async function loadSettings() {
   const { data } = await sb.from("settings").select("*");
   const set = Object.fromEntries((data || []).map(r => [r.key, r.value]));
-  bgLoad(set.bg); heroLoad(set.hero_img); siteLoad(set.site_color); logoLoad(set.logo_color);
+  bgLoad(set.bg); heroLoad(set.hero_img); piLoad(set.personal); siteLoad(set.site_color); logoLoad(set.logo_color);
   KEYS.forEach(k => { const el = $("#s_" + k); if (el) el.value = set[k] || ""; });
   let L = []; try { L = JSON.parse(set.links || "[]"); } catch (e) {}
   if (!L.length && set.links === undefined) [["Instagram", set.instagram], ["Behance", set.behance]].forEach(([l, u]) => u && L.push({ label: l, url: u }));
@@ -110,7 +110,7 @@ async function shrinkProjectImg(f) {
 
 /* ---------- Tabs ---------- */
 function tab(t) {
-  if (!["content", "projects", "hero", "bg", "site", "logo"].includes(t)) t = "content";
+  if (!["content", "projects", "hero", "bg", "personal", "site", "logo"].includes(t)) t = "content";
   document.querySelectorAll(".card[data-tab]").forEach(e => e.hidden = e.dataset.tab !== t);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   try { history.replaceState(null, "", "#" + t); } catch (e) {}
@@ -341,5 +341,26 @@ $("#lgSave").onclick = async () => {
     lgSaved = lgCur; BRAND.cacheLogo(lgCur); msg("#lgMsg", "Saved ✓");
   } catch (err) { msg("#lgMsg", err.message || "Save failed"); }
   $("#lgSave").disabled = false;
+};
+
+/* ---------- Personal info ---------- */
+const PI_FIELDS = [["phone", "Mobile", "01914272768"], ["father", "Father's name", "Md. Belayet"], ["mother", "Mother's name", "Rashida Begum"], ["address", "Permanent address", "Badolkathi, Bashonda, Jalokathi, Jalokathi"],
+  ["dob", "Date of birth", "23 October, 1997"], ["religion", "Religion", "Islam"], ["blood", "Blood group", "B(+)"], ["gender", "Gender", "Male"], ["nationality", "Nationality", "Bangladeshi (by birth)"]];
+function piLoad(raw) {
+  let s = {}; try { s = JSON.parse(raw || "{}") || {}; } catch (e) {}
+  $("#piList").innerHTML = PI_FIELDS.map(([k, l, d]) => { const x = s[k] || {}, v = typeof x.v === "string" ? x.v : d, on = x.s === undefined ? true : !!x.s;
+    return `<div class="pirow"><label>${l}<input data-k="${k}" value="${v.replace(/"/g, "&quot;")}" maxlength="160"></label><label class="piShow"><input type="checkbox" data-s="${k}" ${on ? "checked" : ""}> Show</label></div>`; }).join("");
+  msg("#piMsg", "");
+}
+$("#piList").addEventListener("input", () => msg("#piMsg", "Unsaved changes — press Save"));
+$("#piReset").onclick = () => { piLoad(""); msg("#piMsg", "Defaults restored — press Save"); };
+$("#piSave").onclick = async () => {
+  msg("#piMsg", "Saving…"); $("#piSave").disabled = true;
+  try {
+    const o = {}; PI_FIELDS.forEach(([k]) => { o[k] = { v: document.querySelector(`#piList [data-k="${k}"]`).value.trim(), s: document.querySelector(`#piList [data-s="${k}"]`).checked ? 1 : 0 }; });
+    const { error } = await sb.from("settings").upsert({ key: "personal", value: JSON.stringify(o) });
+    if (error) throw error; msg("#piMsg", "Saved ✓");
+  } catch (err) { msg("#piMsg", err.message || "Save failed"); }
+  $("#piSave").disabled = false;
 };
 init();

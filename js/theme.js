@@ -6,6 +6,7 @@
   function apply(t) {
     root.setAttribute("data-theme", t);
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? (getComputedStyle(root).getPropertyValue("--c5").trim() || "#7F0000") : "#ffffff");
+    try { window.dispatchEvent(new Event("themechange")); } catch (e) {}
     document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
       b.innerHTML = t === "dark" ? SUN : MOON;
       var next = t === "dark" ? "Light" : "Dark";

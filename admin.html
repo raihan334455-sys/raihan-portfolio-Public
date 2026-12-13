@@ -13,7 +13,7 @@
 <div class="wide"><button class="pill">Login</button><span class="msg" id="loginMsg"></span></div></form></div>
 
 <div id="panel" hidden>
-<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="hero">Hero Image</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="site">Site Color</button><button type="button" data-tab="logo">Logo</button></div>
+<div class="tabs" id="tabs"><button type="button" data-tab="content">Website Content</button><button type="button" data-tab="projects">Projects</button><button type="button" data-tab="hero">Hero Image</button><button type="button" data-tab="bg">Theme Background</button><button type="button" data-tab="site">Site Color</button><button type="button" data-tab="personal">Personal Info</button><button type="button" data-tab="logo">Logo</button></div>
 <div class="card" data-tab="content"><h2>Website Content</h2><div class="grid">
 <label>Name<input id="s_name"></label><label>Tagline (hero headline)<input id="s_tagline"></label>
 <label class="wide">Intro (hero text)<textarea id="s_intro"></textarea></label>
@@ -48,6 +48,10 @@
 <div class="sw" id="siSw"></div>
 <p class="bgstat" id="siNote"></p>
 <div class="ctl-row"><button type="button" class="pill" id="siSave">Save color</button><button type="button" class="pill ghost" id="siReset">Reset</button><span class="msg" id="siMsg"></span></div></div></div></div>
+<div class="card" data-tab="personal" hidden><h2>Personal Info</h2>
+<p class="bgnote">এই তথ্য সাইটের About সেকশনে "Personal information" কার্ডে দেখায়। প্রতিটা ঘরের পাশের <b>Show</b> টিক তুলে দিলে সেটা সাইটে দেখাবে না। সাইটটা Google-এ সবাই খুঁজে পায়, তাই ঠিকানা, জন্মতারিখ, বাবা-মায়ের নাম বা রক্তের গ্রুপ প্রকাশ করার আগে ভেবে নিন। পরিবর্তন সাইটে দেখাতে <b>Save</b> চাপুন।</p>
+<div id="piList"></div>
+<div class="bgbar"><button type="button" class="pill" id="piSave">Save personal info</button><button type="button" class="pill ghost" id="piReset">Reset to defaults</button><span class="msg" id="piMsg"></span></div></div>
 <div class="card" data-tab="logo" hidden><h2>Logo</h2>
 <p class="bgnote">লোগো এখন সাইটের রঙের সঙ্গে নিজে থেকে মিলে যায়। আলাদা রঙে চাইলে এখান থেকে বাছুন। Navbar, Footer আর ব্রাউজার ট্যাবের আইকনে এই রং দেখাবে। <b>Reset</b> চাপলে আবার সাইটের রঙের সঙ্গে মিলবে। পরিবর্তন সাইটে দেখাতে <b>Save logo</b> চাপুন।</p>
 <div class="lgrow"><div class="lgctl">
