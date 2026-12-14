@@ -6,7 +6,7 @@ const BUCKET = "media", KEYS = ["name", "tagline", "intro", "bio", "email", "ga4
 let sb, items = [], editId = null;
 
 function show(on) {
-  $("#login").hidden = on; $("#panel").hidden = !on; $("#logout").hidden = !on; document.body.classList.toggle("in", on);
+  $("#login").hidden = on; $("#loginWrap").hidden = on; $("#panel").hidden = !on; $("#logout").hidden = !on; document.body.classList.toggle("in", on);
   $("#admTitle").parentElement.hidden = !on;
   if (on) {
     loadSettings(); loadProjects(); tab(location.hash.slice(1));
@@ -18,6 +18,7 @@ async function init() {
   sb = supabase.createClient(CFG.url, CFG.key);
   const { data: { session } } = await sb.auth.getSession();
   show(!!session);
+  if (!session) loginStats();
 }
 $("#loginForm").onsubmit = async e => {
   e.preventDefault(); if (!sb) return;
@@ -389,4 +390,32 @@ function dash() {
   $("#dnFg").setAttribute("stroke-dasharray", (tot / 100 * 326.7).toFixed(1) + " 327"); $("#dnPct").textContent = tot + "%";
 }
 $("#panel").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) tab(g.dataset.go); });
+
+/* ---------- Login page: glass stats cards (StatsCard) ---------- */
+const ICONS = {
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  up: '<path d="M7 17 17 7"/><path d="M7 7h10v10"/>'
+};
+const svgI = (k, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+function StatsCard({ title, value, change, icon, gradient }) {
+  return `<div class="glass-card"><div class="gc-row"><div><p class="gc-t">${esc(title)}</p><h2 class="gc-v" data-n="${+value || 0}">0</h2>
+    <p class="gc-c${change.up ? "" : " flat"}">${change.up ? svgI("up", 16) : ""} ${esc(change.text)}</p></div><div class="gc-i" style="background:${gradient}">${svgI(icon, 22)}</div></div></div>`;
+}
+async function loginStats() {
+  const box = $("#liCards"); if (!box) return;
+  let rows = [], services = [];
+  try { const r = await sb.from("projects").select("id,client,created_at").order("created_at", { ascending: false }); rows = (r && r.data) || []; } catch (e) {}
+  try { const r = await sb.from("settings").select("*"); services = dlines(((r && r.data) || []).find(x => x.key === "services")?.value); } catch (e) {}
+  const month = Date.now() - 30 * 864e5, recent = rows.filter(p => p.created_at && new Date(p.created_at).getTime() >= month);
+  const clients = new Set(rows.map(p => (p.client || "").trim().toLowerCase()).filter(Boolean)), newClients = new Set(recent.map(p => (p.client || "").trim().toLowerCase()).filter(Boolean));
+  const ch = (n, word) => n > 0 ? { up: true, text: `+${n} ${word} this month` } : { up: false, text: "No new this month" };
+  box.innerHTML = [
+    StatsCard({ title: "Projects", value: rows.length, change: ch(recent.length, "new"), icon: "bag", gradient: "linear-gradient(135deg,var(--c3),var(--c4))" }),
+    StatsCard({ title: "Clients", value: clients.size, change: ch(newClients.size, "new"), icon: "users", gradient: "linear-gradient(135deg,var(--c4),var(--c5))" }),
+    StatsCard({ title: "Services", value: services.length, change: { up: false, text: "Listed on your site" }, icon: "layers", gradient: "linear-gradient(135deg,var(--c2),var(--c4))" })
+  ].join("");
+  box.querySelectorAll("[data-n]").forEach(el => { const n = +el.dataset.n, t0 = performance.now(); (function step(t) { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0); });
+}
 init();
