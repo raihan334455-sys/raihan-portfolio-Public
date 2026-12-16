@@ -4,8 +4,11 @@
 create table if not exists projects(
   id uuid primary key default gen_random_uuid(),
   title text not null, category text default 'General', client text,
-  description text, url text, media_url text, media_type text,
+  description text, url text, media_url text, media_type text, thumbnail_url text,
   created_at timestamptz default now());
+
+-- Migration for an existing projects table (safe to run more than once).
+alter table projects add column if not exists thumbnail_url text;
 create table if not exists settings(key text primary key, value text);
 
 alter table projects enable row level security;

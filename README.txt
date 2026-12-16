@@ -10,7 +10,8 @@ Setup (one time)
 4. Authentication > Sign In / Providers: keep Email enabled, but turn OFF "Allow new users to sign up" (important, otherwise anyone can create an account and write).
 5. Copy the Project URL and publishable key into js/config.js.
 6. Create a GitHub repository, upload all files, then Settings > Pages > Branch: main / root > Save.
-7. Log in at https://<username>.github.io/<repo>/admin.html and add your projects.
+7. If the projects table already existed before this update, run this once in Supabase SQL Editor: `alter table projects add column if not exists thumbnail_url text;`
+8. Log in at https://<username>.github.io/<repo>/admin.html and add your projects. For media, either upload a file or paste a public media URL. For videos, an optional public thumbnail URL makes the preview image visible before playback.
 
 BEFORE YOU GO LIVE (launch checklist)
 A. Replace the placeholder address  https://YOUR-USERNAME.github.io/YOUR-REPO/  with your real site address in these 3 places
@@ -40,6 +41,6 @@ I. The home page hero is a 3D "constellation" (drag to rotate, click a light). I
 J. The admin panel (admin.html) is a dashboard with a side menu: Overview, Website Content, Projects, Hero Image, Theme Background, Personal Info, Site Color, Logo. It uses the same colours as the website, so Site Color and Logo change it too.
 
 Notes
-- The free Supabase plan has storage and file size limits; compress big videos before uploading. Project images are compressed automatically.
+- The free Supabase plan has storage and file size limits; compress big videos before uploading. Project images are compressed automatically. For video links, use a public direct MP4/WebM URL or a YouTube/Vimeo page link; add a thumbnail URL in Admin for a custom preview image.
 - The publishable key is meant to be public; only the logged-in admin can write. Never put a "secret" / "service_role" key in any file.
 - A free Supabase project may pause if unused for a while; restore it from the dashboard.

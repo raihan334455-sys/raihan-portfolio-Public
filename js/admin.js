@@ -56,12 +56,17 @@ async function loadProjects() {
   const { data } = await sb.from("projects").select("*").order("created_at", { ascending: false });
   items = data || []; dash();
   $("#list").innerHTML = items.map(p => `<div class="row"><div class="l">${
-    p.media_type === "video" ? `<video src="${esc(p.media_url)}" muted></video>` : p.media_url ? `<img src="${esc(p.media_url)}" alt="">` : ""
+    inferMediaType(p.media_url) === "video" ? (p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" alt="">` : `<span class="vplaceholder" aria-hidden="true">▶</span>`) : p.media_url ? `<img src="${esc(p.media_url)}" alt="">` : ""
   }<span><b>${esc(p.title)}</b><br><small>${esc(p.category)}</small></span></div><span><button data-e="${p.id}">Edit</button><button class="del" data-d="${p.id}">Delete</button></span></div>`).join("") || "<p>No projects yet.</p>";
 }
 async function rmFile(url) {
   const p = url && url.split("/" + BUCKET + "/")[1];
   if (p) await sb.storage.from(BUCKET).remove([decodeURIComponent(p)]);
+}
+function inferMediaType(url) {
+  const path = String(url || "").split(/[?#]/)[0].toLowerCase();
+  if (/\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com/.test(url)) return "video";
+  return "image";
 }
 function reset() {
   editId = null; $("#pForm").reset(); $("#pTitle").textContent = "Add Project"; $("#pReset").hidden = true;
@@ -71,6 +76,10 @@ $("#pForm").onsubmit = async e => {
   e.preventDefault(); $("#pSave").disabled = true; msg("#pMsg", "Saving…");
   try {
     const rec = { title: $("#title").value.trim(), category: $("#category").value.trim() || "General", client: $("#client").value.trim(), description: $("#desc").value.trim(), url: fixUrl($("#purl").value) };
+    const mediaLink = fixUrl($("#mediaLink").value);
+    const thumbLink = fixUrl($("#thumbLink").value);
+    if (mediaLink) { rec.media_url = mediaLink; rec.media_type = inferMediaType(mediaLink); }
+    if (thumbLink) rec.thumbnail_url = thumbLink;
     let f = $("#file").files[0];
     if (f && /^image\/(jpeg|png|webp)$/.test(f.type)) f = await shrinkProjectImg(f);
     if (f) {
@@ -79,10 +88,11 @@ $("#pForm").onsubmit = async e => {
       if (up.error) throw up.error;
       rec.media_url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       rec.media_type = f.type.startsWith("video") ? "video" : "image";
-      if (editId) await rmFile(items.find(x => x.id === editId)?.media_url);
     }
+    const oldMedia = editId ? items.find(x => x.id === editId)?.media_url : "";
     const { error } = editId ? await sb.from("projects").update(rec).eq("id", editId) : await sb.from("projects").insert(rec);
     if (error) throw error;
+    if (f && oldMedia && oldMedia !== rec.media_url) await rmFile(oldMedia);
     reset(); await loadProjects(); msg("#pMsg", "Saved ✓");
   } catch (err) { msg("#pMsg", err.message); }
   $("#pSave").disabled = false;
@@ -93,6 +103,7 @@ $("#list").onclick = async e => {
     const p = items.find(x => x.id === ed); editId = ed;
     $("#title").value = p.title; $("#category").value = p.category || ""; $("#client").value = p.client || "";
     $("#desc").value = p.description || ""; $("#purl").value = p.url || "";
+    $("#mediaLink").value = p.media_url || ""; $("#thumbLink").value = p.thumbnail_url || "";
     $("#pTitle").textContent = "Edit Project"; $("#pReset").hidden = false; scrollTo({ top: 0, behavior: "smooth" });
   }
   if (dl && confirm("Delete this project?")) {

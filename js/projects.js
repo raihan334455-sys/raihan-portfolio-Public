@@ -4,6 +4,12 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const fixUrl = u => { u = String(u || "").trim(); if (!/\s|%20/.test(u)) return u; const m = u.match(/https?:?\/\/(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[\/?#][^\s]*)?/gi); return m ? m[m.length - 1].replace(/^(https?):?\/\//i, "$1://") : u; };
 const safe = u => { u = fixUrl(u); if (/^@[\w.]{2,30}$/.test(u)) return "https://www.instagram.com/" + u.slice(1) + "/"; if (/^(https?:|mailto:|tel:)/i.test(u)) return u; if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return "#"; return "https://" + u; };
 let items = [], active = "All", query = "";
+const mediaKind = p => { const u = String(p?.media_url || ""), path = u.split(/[?#]/)[0].toLowerCase(); return String(p?.media_type || "").toLowerCase() === "video" || /\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com/.test(u) ? "video" : "image"; };
+const videoPoster = p => {
+  if (p?.thumbnail_url || p?.poster_url) return p.thumbnail_url || p.poster_url;
+  const u = String(p?.media_url || ""), m = u.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? "https://img.youtube.com/vi/" + m[1] + "/hqdefault.jpg" : "";
+};
 
 function render() {
   const cats = ["All", ...new Set(items.map(p => p.category).filter(Boolean))];
@@ -12,9 +18,9 @@ function render() {
   const list = items.filter(p => (active === "All" || p.category === active) && (!q || [p.title, p.category, p.client, p.description].some(v => String(v || "").toLowerCase().includes(q))));
   const pc = $("#pcount"); pc.hidden = !items.length; pc.innerHTML = `<b>${String(list.length).padStart(2, "0")}</b> ${list.length === 1 ? "project" : "projects"}`;
   $("#pgrid").innerHTML = list.map((p, i) => {
-    const u = esc(p.media_url || ""), t = esc(p.title), vid = p.media_type === "video" && p.media_url;
-    const media = vid ? `<video src="${u}#t=0.1" muted playsinline preload="metadata"></video><span class="pplayb" aria-hidden="true">&#9654;</span>`
-      : p.media_url ? `<img src="${u}" alt="${t}" loading="lazy" decoding="async">` : "";
+    const u = esc(p.media_url || ""), t = esc(p.title), vid = mediaKind(p) === "video", poster = esc(videoPoster(p));
+    const media = vid ? (poster ? `<img src="${poster}" alt="${t}" loading="lazy" decoding="async"><span class="pplayb" aria-hidden="true">&#9654;</span>` : `<div class="vplaceholder" aria-hidden="true"><span class="pplayb">&#9654;</span></div>`) 
+      : p.media_url ? `<img src="${u}" alt="${t}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "";
     return `<article class="cd pc" data-i="${i}" ${p.media_url ? 'tabindex="0" role="button" aria-label="Open ' + t + '"' : ""}>
       <div class="pth">${media}${p.category ? `<span class="pcat">${esc(p.category)}</span>` : ""}</div>
       <div class="pb">${p.client ? `<small>${esc(p.client)}</small>` : ""}<h3>${t}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ""}${p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></article>`;
@@ -24,14 +30,18 @@ function render() {
 $("#filters").addEventListener("click", e => { const b = e.target.closest(".filter"); if (b) { active = b.dataset.c; render(); } });
 $("#q").addEventListener("input", e => { query = e.target.value; render(); });
 
-const lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
+const lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg"), lbF = $("#lbFrame");
 function openLb(p) {
-  if (!p || !p.media_url) return; const vid = p.media_type === "video";
-  lbV.hidden = !vid; lbI.hidden = vid;
-  if (vid) { lbV.src = p.media_url; lbV.play().catch(() => {}); } else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
+  if (!p || !p.media_url) return; const vid = mediaKind(p) === "video";
+  const yt = p.media_url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  const vm = p.media_url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  lbV.hidden = !vid || !!yt || !!vm; lbI.hidden = vid; if (lbF) lbF.hidden = !(yt || vm);
+  if ((yt || vm) && lbF) { lbF.src = yt ? "https://www.youtube-nocookie.com/embed/" + yt[1] + "?autoplay=1&rel=0" : "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1"; }
+  else if (vid) { lbV.src = p.media_url; lbV.load(); lbV.play().catch(() => {}); }
+  else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
   lb.classList.add("open"); $("#lbClose").focus();
 }
-function closeLb() { lb.classList.remove("open"); lbV.pause(); lbV.removeAttribute("src"); lbV.load(); lbI.removeAttribute("src"); }
+function closeLb() { lb.classList.remove("open"); lbV.pause(); lbV.removeAttribute("src"); lbV.load(); lbI.removeAttribute("src"); if (lbF) { lbF.src = "about:blank"; lbF.hidden = true; } }
 $("#pgrid").addEventListener("click", e => { if (e.target.closest("a")) return; const c = e.target.closest(".pc"); if (c) openLb((window.__list || [])[+c.dataset.i]); });
 $("#pgrid").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("pc")) { e.preventDefault(); openLb((window.__list || [])[+e.target.dataset.i]); } });
 $("#lbClose").onclick = closeLb; lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });

@@ -15,6 +15,16 @@ const DEF = {
 };
 const SVC_ICONS = ["fa-pen-nib", "fa-hashtag", "fa-print", "fa-film", "fa-wand-magic-sparkles", "fa-object-group"];
 let items = [], active = "All", EMAIL = "", NAME = "RAIHAN RQR";
+const mediaKind = p => {
+  const u = String(p?.media_url || "");
+  const path = u.split(/[?#]/)[0].toLowerCase();
+  return String(p?.media_type || "").toLowerCase() === "video" || /\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com/.test(u) ? "video" : "image";
+};
+const videoPoster = p => {
+  if (p?.thumbnail_url || p?.poster_url) return p.thumbnail_url || p.poster_url;
+  const u = String(p?.media_url || ""), m = u.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  return m ? "https://img.youtube.com/vi/" + m[1] + "/hqdefault.jpg" : "";
+};
 
 function applySettings(set) {
   const g = k => set[k] || DEF[k] || "";
@@ -62,12 +72,14 @@ function render(keep) {
   const g = $("#projectGrid"); g.classList.toggle("deck-empty", !list.length);
   g.innerHTML = list.map((p, i) => {
     const u = esc(p.media_url || ""), t = esc(p.title);
-    const media = p.media_type === "video" && p.media_url ? `<video class="pmedia" src="${u}#t=0.1" muted loop playsinline preload="metadata"></video>`
-      : p.media_url ? `<img class="pmedia" src="${u}" alt="${t}" loading="lazy" decoding="async" draggable="false">` : "";
+    const isVideo = mediaKind(p) === "video";
+    const poster = esc(videoPoster(p));
+    const media = isVideo && p.media_url ? ( poster ? `<img class="pmedia" src="${poster}" alt="${t}" loading="lazy" decoding="async">` : `<div class="vplaceholder pmedia" aria-hidden="true"></div>`) 
+      : p.media_url ? `<img class="pmedia" src="${u}" alt="${t}" loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer">` : "";
     const mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
     return `<article class="panel c${i % 3}" role="button" aria-label="${t}" data-i="${i}">${media}
       <div class="ptop"><span>Project ${String(i + 1).padStart(2, "0")}</span><span class="pmark">${mark}</span></div>
-      <div class="pcenter"><h3 class="ptit">${t}</h3>${p.media_url ? `<button type="button" class="pplay" aria-label="${p.media_type === "video" ? "Watch full video" : "View full image"}">${p.media_type === "video" ? "&#9654;" : '<i class="fa-solid fa-expand"></i>'}</button>` : ""}</div>
+      <div class="pcenter"><h3 class="ptit">${t}</h3>${p.media_url ? `<button type="button" class="pplay" aria-label="${isVideo ? "Watch full video" : "View full image"}">${isVideo ? "&#9654;" : '<i class="fa-solid fa-expand"></i>'}</button>` : ""}</div>
       <div class="pbot-wrap">${p.description ? `<p class="pdesc">${esc(p.description)}</p>` : ""}<div class="pbot">${p.category ? `<div><span>Category</span><strong>${esc(p.category)}</strong></div>` : ""}${p.client ? `<div><span>Client</span><strong>${esc(p.client)}</strong></div>` : ""}${p.url ? `<a href="${esc(safe(p.url))}" target="_blank" rel="noopener">View project <i class="fa-solid fa-arrow-up-right"></i></a>` : ""}</div></div></article>`;
   }).join("") || `<div class="empty">New work is coming soon.</div>`;
   paint(); observe();
@@ -75,11 +87,12 @@ function render(keep) {
 function paint() {
   const n = shownList.length, cards = document.querySelectorAll("#projectGrid .panel");
   const W = grid.clientWidth, cw = cards[0] ? cards[0].offsetWidth : 0;
-  const m = Math.max(1, n - 1 - cur), step = Math.max(14, Math.min(W > 700 ? 110 : 44, (W - cw - 8) / m));
+  const mobile = matchMedia("(max-width: 620px)").matches;
+  const m = Math.max(1, n - 1 - cur), step = mobile ? W + 18 : Math.max(14, Math.min(W > 700 ? 110 : 44, (W - cw - 8) / m));
   cards.forEach((el, i) => {
-    const o = i - cur, on = o === 0, show = o === 0 || (o > 0 && o * step < W - 20);
+    const o = i - cur, on = o === 0, show = mobile ? on : (o === 0 || (o > 0 && o * step < W - 20));
     el.style.setProperty("--x", (o >= 0 ? o * step : -cw * .3) + "px");
-    el.style.setProperty("--hx", Math.max(0, Math.min(o * step, W - cw)) + "px");
+    el.style.setProperty("--hx", mobile ? "0px" : Math.max(0, Math.min(o * step, W - cw)) + "px");
     el.style.setProperty("--sy", o > 0 ? Math.max(.82, 1 - o * .035) : o < 0 ? .96 : 1);
     el.style.setProperty("--ao", o >= 0 ? Math.min(o, 5) : 9);
     el.style.setProperty("--v", show ? 1 : 0);
@@ -99,7 +112,7 @@ function go(i, focus) {
   if (focus) { const el = document.querySelectorAll("#projectGrid .panel")[cur]; if (el) el.focus({ preventScroll: true }); }
 }
 /* Project 1 sits in front on the left; the rest peek out to the right. Swipe/drag/scroll left (or press ->) to bring the next one forward. */
-const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg");
+const grid = $("#projectGrid"), lb = $("#lb"), lbV = $("#lbVideo"), lbI = $("#lbImg"), lbF = $("#lbFrame");
 let sx = null, moved = false, wl = false;
 grid.addEventListener("pointerdown", e => { if (e.button > 0) return; sx = e.clientX; moved = false; });
 addEventListener("pointerup", e => {
@@ -129,12 +142,16 @@ $("#accPrev").onclick = () => go(cur - 1);
 $("#accNext").onclick = () => go(cur + 1);
 function openLb(p) {
   if (!p || !p.media_url) return;
-  const vid = p.media_type === "video";
-  lbV.hidden = !vid; lbI.hidden = vid;
-  if (vid) { lbV.src = p.media_url; lbV.play().catch(() => {}); } else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
+  const vid = mediaKind(p) === "video";
+  const yt = p.media_url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  const vm = p.media_url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  lbV.hidden = !vid || !!yt || !!vm; lbI.hidden = vid; if (lbF) lbF.hidden = !(yt || vm);
+  if ((yt || vm) && lbF) { lbF.src = yt ? "https://www.youtube-nocookie.com/embed/" + yt[1] + "?autoplay=1&rel=0" : "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1"; }
+  else if (vid) { lbV.src = p.media_url; lbV.load(); lbV.play().catch(() => {}); }
+  else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
   lb.classList.add("open"); $("#lbClose").focus();
 }
-function closeLb() { lb.classList.remove("open"); lbV.pause(); lbV.removeAttribute("src"); lbV.load(); lbI.removeAttribute("src"); }
+function closeLb() { lb.classList.remove("open"); lbV.pause(); lbV.removeAttribute("src"); lbV.load(); lbI.removeAttribute("src"); if (lbF) { lbF.src = "about:blank"; lbF.hidden = true; } }
 $("#lbClose").onclick = closeLb;
 lb.addEventListener("click", e => { if (e.target === lb) closeLb(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
