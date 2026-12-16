@@ -18,7 +18,7 @@ let items = [], active = "All", EMAIL = "", NAME = "RAIHAN RQR";
 const mediaKind = p => {
   const u = String(p?.media_url || "");
   const path = u.split(/[?#]/)[0].toLowerCase();
-  return String(p?.media_type || "").toLowerCase() === "video" || /\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com/.test(u) ? "video" : "image";
+  return String(p?.media_type || "").toLowerCase() === "video" || /\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com|instagram\.com\/(?:reel|p|tv)\/|facebook\.com|fb\.watch|tiktok\.com\/@[^/]+\/video\//i.test(u) ? "video" : "image";
 };
 const videoPoster = p => {
   if (p?.thumbnail_url || p?.poster_url) return p.thumbnail_url || p.poster_url;
@@ -74,7 +74,8 @@ function render(keep) {
     const u = esc(p.media_url || ""), t = esc(p.title);
     const isVideo = mediaKind(p) === "video";
     const poster = esc(videoPoster(p));
-    const media = isVideo && p.media_url ? ( poster ? `<img class="pmedia" src="${poster}" alt="${t}" loading="lazy" decoding="async">` : `<div class="vplaceholder pmedia" aria-hidden="true"></div>`) 
+    const isInstagram = /instagram\.com\/(?:reel|p|tv)\//i.test(p.media_url || "");
+    const media = isVideo && p.media_url ? ( poster ? `<img class="pmedia" src="${poster}" alt="${t}" loading="lazy" decoding="async">` : `<div class="vplaceholder pmedia" aria-hidden="true">${isInstagram ? "Instagram Reel · ▶" : "▶"}</div>`) 
       : p.media_url ? `<img class="pmedia" src="${u}" alt="${t}" loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer">` : "";
     const mark = esc(((p.client || p.title || "").trim()[0] || "").toUpperCase());
     return `<article class="panel c${i % 3}" role="button" aria-label="${t}" data-i="${i}">${media}
@@ -140,13 +141,26 @@ grid.addEventListener("keydown", e => {
 });
 $("#accPrev").onclick = () => go(cur - 1);
 $("#accNext").onclick = () => go(cur + 1);
+function getMediaEmbed(raw) {
+  try {
+    const u = new URL(raw); const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    let m;
+    if (host === 'youtu.be') { m = u.pathname.split('/').filter(Boolean)[0]; if (m) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m)}?autoplay=1&rel=0`; }
+    if (host.endsWith('youtube.com')) { m = u.searchParams.get('v') || u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1]; if (m) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m)}?autoplay=1&rel=0`; }
+    if (host.endsWith('vimeo.com')) { m = u.pathname.match(/\/(?:video\/)?(\d+)/)?.[1]; if (m) return `https://player.vimeo.com/video/${m}?autoplay=1`; }
+    if (host.endsWith('instagram.com')) { const path = u.pathname.match(/\/(reel|reels|p|tv)\/([^/]+)/i); if (path) return `https://www.instagram.com/${path[1]}/${path[2]}/embed/`; }
+    if (host === 'fb.watch' || host.endsWith('facebook.com')) return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u.href)}&show_text=0&autoplay=1`;
+    if (host.endsWith('tiktok.com')) { m = u.pathname.match(/\/video\/(\d+)/)?.[1]; if (m) return `https://www.tiktok.com/player/v1/${m}?autoplay=1`; }
+  } catch (e) {}
+  return '';
+}
+
 function openLb(p) {
   if (!p || !p.media_url) return;
   const vid = mediaKind(p) === "video";
-  const yt = p.media_url.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  const vm = p.media_url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  lbV.hidden = !vid || !!yt || !!vm; lbI.hidden = vid; if (lbF) lbF.hidden = !(yt || vm);
-  if ((yt || vm) && lbF) { lbF.src = yt ? "https://www.youtube-nocookie.com/embed/" + yt[1] + "?autoplay=1&rel=0" : "https://player.vimeo.com/video/" + vm[1] + "?autoplay=1"; }
+  const embed = getMediaEmbed(p.media_url);
+  lbV.hidden = !vid || !!embed; lbI.hidden = vid; if (lbF) lbF.hidden = !(vid && embed);
+  if (embed && lbF) { lbF.src = embed; }
   else if (vid) { lbV.src = p.media_url; lbV.load(); lbV.play().catch(() => {}); }
   else { lbI.src = p.media_url; lbI.alt = p.title || ""; }
   lb.classList.add("open"); $("#lbClose").focus();

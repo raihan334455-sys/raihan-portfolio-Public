@@ -44,3 +44,14 @@ Notes
 - The free Supabase plan has storage and file size limits; compress big videos before uploading. Project images are compressed automatically. For video links, use a public direct MP4/WebM URL or a YouTube/Vimeo page link; add a thumbnail URL in Admin for a custom preview image.
 - The publishable key is meant to be public; only the logged-in admin can write. Never put a "secret" / "service_role" key in any file.
 - A free Supabase project may pause if unused for a while; restore it from the dashboard.
+
+Instagram Reel support
+----------------------
+In Admin > Projects, paste a public Instagram Reel URL into Media URL. The project card opens an embedded Instagram player in the site lightbox. The Reel must be public and embeddable; private/restricted content may not play. A custom thumbnail URL is optional.
+
+UNIVERSAL MEDIA LINKS
+In Admin Panel > Projects, paste a public media URL into the Media URL field.
+Supported embeds: Facebook videos/Reels, YouTube videos/Shorts, Instagram Reels/posts, TikTok videos and Vimeo.
+Direct MP4/WebM/OGG/MOV/M4V/M3U8 files and direct image URLs are also supported.
+Optional Video thumbnail URL lets you set a custom cover image for any video platform.
+Some platforms may block embeds for private, age-restricted, region-restricted or embed-disabled content; public links are required.

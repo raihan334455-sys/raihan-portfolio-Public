@@ -65,7 +65,7 @@ async function rmFile(url) {
 }
 function inferMediaType(url) {
   const path = String(url || "").split(/[?#]/)[0].toLowerCase();
-  if (/\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com/.test(url)) return "video";
+  if (/\.(mp4|webm|ogg|mov|m4v|m3u8)$/.test(path) || /youtu\.be|youtube\.com|vimeo\.com|instagram\.com\/(?:reel|reels|p|tv)\/|facebook\.com|fb\.watch|tiktok\.com\/@[^/]+\/video\//i.test(url)) return "video";
   return "image";
 }
 function reset() {
